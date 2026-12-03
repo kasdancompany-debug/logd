@@ -1,26 +1,103 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+@theme {
+  --font-sans: var(--font-poppins), ui-sans-serif, system-ui, sans-serif;
+
+  --color-forest: #142e26;
+  --color-forest-800: #1d3d33;
+  --color-forest-700: #2a5244;
+  --color-forest-500: #4f7a6a;
+  --color-lime: #d5e9a7;
+  --color-lime-300: #e4f1c6;
+  --color-lime-600: #b5d17a;
+  --color-cream: #f5f3eb;
+  --color-cream-200: #ece9dc;
+  --color-cream-300: #ddd9c8;
+  --color-charcoal: #282828;
+  --color-muted: #6b6a63;
+  --color-alert: #b4412b;
+  --color-alert-soft: #f7e3dc;
+  --color-warn: #a86a12;
+  --color-warn-soft: #f6ead2;
+
+  --radius-card: 1.25rem;
+  --shadow-card: 0 1px 0 rgb(20 46 38 / 0.04), 0 8px 24px -12px rgb(20 46 38 / 0.18);
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+html {
+  -webkit-tap-highlight-color: transparent;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--color-cream);
+  color: var(--color-charcoal);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Comfortable, glove-friendly tap targets everywhere. */
+button,
+[role="button"],
+a,
+input,
+select,
+textarea {
+  touch-action: manipulation;
+}
+
+@utility card {
+  @apply rounded-[var(--radius-card)] bg-white shadow-[var(--shadow-card)];
+}
+
+@utility btn {
+  @apply inline-flex items-center justify-center gap-2 rounded-full px-5 py-3 text-sm font-semibold transition active:scale-[0.98] disabled:opacity-50 disabled:pointer-events-none;
+}
+
+@utility btn-primary {
+  @apply btn bg-forest text-lime hover:bg-forest-800;
+}
+
+@utility btn-lime {
+  @apply btn bg-lime text-forest hover:bg-lime-600;
+}
+
+@utility btn-ghost {
+  @apply btn bg-transparent text-forest hover:bg-cream-200;
+}
+
+@utility btn-outline {
+  @apply btn border border-cream-300 bg-white text-forest hover:bg-cream;
+}
+
+@utility btn-danger {
+  @apply btn bg-alert text-white hover:opacity-90;
+}
+
+@utility field {
+  @apply w-full rounded-xl border border-cream-300 bg-white px-4 py-3 text-base text-charcoal outline-none transition placeholder:text-muted/70 focus:border-forest focus:ring-2 focus:ring-lime;
+}
+
+@utility label {
+  @apply mb-1.5 block text-sm font-medium text-forest;
+}
+
+@utility eyebrow {
+  @apply text-xs font-semibold uppercase tracking-[0.14em] text-forest-500;
+}
+
+@utility chip {
+  @apply inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold;
+}
+
+@media print {
+  .no-print {
+    display: none !important;
+  }
+  body {
+    background: white;
+  }
+  .card {
+    box-shadow: none;
+    border: 1px solid #ddd;
+  }
 }
