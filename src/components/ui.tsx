@@ -17,7 +17,7 @@ export function Sheet({ open, onClose, title, children }: { open: boolean; onClo
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center sm:items-center" role="dialog" aria-modal="true" aria-label={title}>
       <button className="absolute inset-0 bg-forest/40 backdrop-blur-[2px]" aria-label="Close" onClick={onClose} />
-      <div className="relative max-h-[92dvh] w-full max-w-md overflow-y-auto rounded-t-3xl bg-cream p-5 pb-8 shadow-2xl sm:rounded-3xl">
+      <div className="relative max-h-[92dvh] w-full max-w-md overflow-y-auto rounded-t-xl bg-cream p-5 pb-8 shadow-[0_-12px_40px_-12px_rgb(20_46_38/0.35)] sm:rounded-lg">
         <div className="mx-auto mb-4 h-1.5 w-10 rounded-full bg-cream-300 sm:hidden" />
         <div className="mb-4 flex items-start justify-between gap-4">
           <h2 className="text-lg font-semibold text-forest">{title}</h2>
@@ -65,7 +65,7 @@ export function Toast({ message, tone = "ok", onDone }: { message: string | null
   if (!message) return null;
   return (
     <div className="pointer-events-none fixed inset-x-0 bottom-24 z-[60] flex justify-center px-4" role="status">
-      <div className={`pointer-events-auto rounded-full px-5 py-3 text-sm font-medium shadow-lg ${tone === "error" ? "bg-alert text-white" : "bg-forest text-lime"}`}>
+      <div className={`pointer-events-auto rounded-md px-5 py-3 text-sm font-medium shadow-lg ${tone === "error" ? "bg-alert text-white" : "bg-forest text-lime"}`}>
         {message}
       </div>
     </div>

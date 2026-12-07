@@ -32,7 +32,7 @@ export default async function IndustryPage({ params }: { params: Promise<{ indus
       <SiteHeader />
       <main className="mx-auto max-w-5xl px-5 py-16">
         <p className="eyebrow">{BRAND.name} for</p>
-        <h1 className="mt-2 text-4xl font-semibold tracking-tight text-forest sm:text-5xl">{t.name}</h1>
+        <h1 className="mt-2 display text-5xl text-forest sm:text-6xl">{t.name}</h1>
         <p className="mt-4 max-w-2xl text-lg text-muted">{PITCH[t.id]}</p>
         <Link href={`/signup?type=${t.id}`} className="btn-primary mt-8 px-7 py-4 text-base">
           Start with this template · {TRIAL_DAYS} days free

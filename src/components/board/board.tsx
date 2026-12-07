@@ -28,7 +28,7 @@ export function Board({ view, extras }: { view: BoardView; extras?: BoardExtras 
         <div className="flex items-center gap-4">
           <div className="min-w-0 flex-1">
             <p className="text-sm text-lime/80">{view.dateLabel}</p>
-            <h1 className="mt-0.5 truncate text-xl font-semibold sm:text-2xl">
+            <h1 className="display mt-1 text-[32px] sm:text-4xl">
               {view.greeting}
               {view.actorName ? `, ${view.actorName.split(" ")[0]}` : ""}
             </h1>
@@ -153,13 +153,13 @@ function UnitCard({ unit, onLog, onFix }: { unit: Unit; onLog: () => void; onFix
         {latest ? (
           <button
             onClick={() => onFix(latest)}
-            className={`text-right text-2xl font-semibold tabular-nums ${latest.inRange ? "text-forest" : "text-alert"}`}
+            className={`text-right num text-2xl font-medium ${latest.inRange ? "text-forest" : "text-alert"}`}
             title="Tap to correct"
           >
             {latest.valueC.toFixed(1).replace("-", "−")}°
           </button>
         ) : (
-          <span className="text-2xl font-semibold text-cream-300">—</span>
+          <span className="num text-2xl text-cream-300">—</span>
         )}
       </div>
       {latest && !latest.inRange && latest.action && (

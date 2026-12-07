@@ -73,7 +73,7 @@ export function TempPad({
 
   const display = (
     <div className={`card mb-4 px-5 py-4 ${outRaw ? "ring-2 ring-alert" : value !== null ? "ring-2 ring-lime-600" : ""}`}>
-      <div className={`text-5xl font-semibold tabular-nums ${outRaw ? "text-alert" : "text-forest"}`}>
+      <div className={`num text-5xl font-medium ${outRaw ? "text-alert" : "text-forest"}`}>
         {negative ? "−" : ""}
         {digits || "0"}
         <span className="text-2xl text-muted">°C</span>
@@ -172,7 +172,7 @@ function Key({ children, onClick, className = "", label }: { children: React.Rea
       type="button"
       aria-label={label}
       onClick={onClick}
-      className={`h-14 rounded-2xl bg-white text-2xl font-medium text-forest shadow-[var(--shadow-card)] transition active:scale-95 active:bg-lime ${className}`}
+      className={`num h-14 rounded-md border border-cream-300 bg-white text-2xl text-forest transition active:scale-95 active:bg-lime ${className}`}
     >
       {children}
     </button>

@@ -15,9 +15,9 @@ export function LogoMark({ className = "h-8 w-8", inverted = false }: { classNam
 
 export function Wordmark({ className = "", inverted = false }: { className?: string; inverted?: boolean }) {
   return (
-    <span className={`inline-flex items-center gap-2.5 ${className}`}>
-      <LogoMark className="h-8 w-8" inverted={inverted} />
-      <span className={`text-xl font-bold tracking-[0.08em] ${inverted ? "text-cream" : "text-forest"}`}>
+    <span className={`inline-flex items-center gap-2 ${className}`}>
+      <LogoMark className="h-7 w-7" inverted={inverted} />
+      <span className={`display text-[26px] leading-none tracking-[0.02em] ${inverted ? "text-cream" : "text-forest"}`}>
         {BRAND.name}
         <span className={inverted ? "text-lime" : "text-lime-600"}>.</span>
       </span>

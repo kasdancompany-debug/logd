@@ -26,7 +26,7 @@ export default async function SettingsPage() {
     <div className="space-y-6">
       <header>
         <p className="eyebrow">Settings</p>
-        <h1 className="text-2xl font-semibold text-forest">Your data</h1>
+        <h1 className="display mt-1 text-4xl text-forest sm:text-5xl">Your data</h1>
         <p className="mt-1 text-sm text-muted">It&apos;s yours. Take it with you any time.</p>
       </header>
 

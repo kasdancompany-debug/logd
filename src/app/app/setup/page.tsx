@@ -51,7 +51,7 @@ export default async function SetupPage() {
     <div className="space-y-8">
       <header>
         <p className="eyebrow">Setup</p>
-        <h1 className="text-2xl font-semibold text-forest">{location.name}</h1>
+        <h1 className="display mt-1 text-4xl text-forest sm:text-5xl">{location.name}</h1>
         <p className="mt-1 text-sm text-muted">Changes apply from now on. Past records are never rewritten.</p>
       </header>
 

@@ -21,7 +21,7 @@ export default async function TeamPage() {
     <div className="space-y-8">
       <header>
         <p className="eyebrow">Team</p>
-        <h1 className="text-2xl font-semibold text-forest">Who&apos;s on the crew</h1>
+        <h1 className="display mt-1 text-4xl text-forest sm:text-5xl">Who&apos;s on the crew</h1>
         <p className="mt-1 text-sm text-muted">Staff sign in on the kitchen tablet with a PIN — no email or app download needed.</p>
       </header>
 

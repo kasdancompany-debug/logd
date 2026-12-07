@@ -1,27 +1,35 @@
 @import "tailwindcss";
 
+/*
+ * LOGD design system — "the kitchen logbook".
+ * Ruled sheets, order tickets, day-dot labels, stencilled signage.
+ * Hairlines over shadows. Small radii. Lime is a highlighter, not a glow.
+ */
+
 @theme {
-  --font-sans: var(--font-poppins), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-archivo), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-archivo), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-jetbrains), ui-monospace, "SFMono-Regular", monospace;
 
   --color-forest: #142e26;
   --color-forest-800: #1d3d33;
   --color-forest-700: #2a5244;
   --color-forest-500: #4f7a6a;
   --color-lime: #d5e9a7;
-  --color-lime-300: #e4f1c6;
+  --color-lime-300: #e6f1cd;
   --color-lime-600: #b5d17a;
   --color-cream: #f5f3eb;
-  --color-cream-200: #ece9dc;
-  --color-cream-300: #ddd9c8;
+  --color-cream-200: #ebe8dc;
+  --color-cream-300: #d9d5c3;
   --color-charcoal: #282828;
   --color-muted: #6b6a63;
   --color-alert: #b4412b;
-  --color-alert-soft: #f7e3dc;
-  --color-warn: #a86a12;
-  --color-warn-soft: #f6ead2;
+  --color-alert-soft: #f6e1d9;
+  --color-warn: #9a5f0e;
+  --color-warn-soft: #f4e6cb;
 
-  --radius-card: 1.25rem;
-  --shadow-card: 0 1px 0 rgb(20 46 38 / 0.04), 0 8px 24px -12px rgb(20 46 38 / 0.18);
+  --radius-card: 8px;
+  --shadow-card: none;
 }
 
 html {
@@ -32,10 +40,11 @@ body {
   background: var(--color-cream);
   color: var(--color-charcoal);
   font-family: var(--font-sans);
+  font-variation-settings: "wdth" 100;
   -webkit-font-smoothing: antialiased;
+  font-feature-settings: "ss01", "tnum" 0;
 }
 
-/* Comfortable, glove-friendly tap targets everywhere. */
 button,
 [role="button"],
 a,
@@ -45,16 +54,22 @@ textarea {
   touch-action: manipulation;
 }
 
+::selection {
+  background: var(--color-lime);
+  color: var(--color-forest);
+}
+
+/* Paper card: hairline border, no shadow. */
 @utility card {
-  @apply rounded-[var(--radius-card)] bg-white shadow-[var(--shadow-card)];
+  @apply rounded-[var(--radius-card)] border border-cream-300 bg-white;
 }
 
 @utility btn {
-  @apply inline-flex items-center justify-center gap-2 rounded-full px-5 py-3 text-sm font-semibold transition active:scale-[0.98] disabled:opacity-50 disabled:pointer-events-none;
+  @apply inline-flex items-center justify-center gap-2 rounded-md px-5 py-3 text-sm font-semibold tracking-[0.01em] transition active:translate-y-px disabled:opacity-50 disabled:pointer-events-none;
 }
 
 @utility btn-primary {
-  @apply btn bg-forest text-lime hover:bg-forest-800;
+  @apply btn bg-forest text-cream hover:bg-forest-800;
 }
 
 @utility btn-lime {
@@ -66,7 +81,7 @@ textarea {
 }
 
 @utility btn-outline {
-  @apply btn border border-cream-300 bg-white text-forest hover:bg-cream;
+  @apply btn border border-forest/25 bg-transparent text-forest hover:border-forest hover:bg-white;
 }
 
 @utility btn-danger {
@@ -74,19 +89,47 @@ textarea {
 }
 
 @utility field {
-  @apply w-full rounded-xl border border-cream-300 bg-white px-4 py-3 text-base text-charcoal outline-none transition placeholder:text-muted/70 focus:border-forest focus:ring-2 focus:ring-lime;
+  @apply w-full rounded-md border border-cream-300 bg-white px-3.5 py-3 text-base text-charcoal outline-none transition placeholder:text-muted/60 focus:border-forest focus:ring-2 focus:ring-lime;
 }
 
 @utility label {
-  @apply mb-1.5 block text-sm font-medium text-forest;
+  @apply mb-1.5 block text-sm font-semibold text-forest;
 }
 
+/* Section labels read like a log sheet's column header. */
 @utility eyebrow {
-  @apply text-xs font-semibold uppercase tracking-[0.14em] text-forest-500;
+  @apply font-mono text-[11px] font-medium uppercase tracking-[0.08em] text-forest-500;
 }
 
+/* Status tags look like dated food labels, not pills. */
 @utility chip {
-  @apply inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold;
+  @apply inline-flex items-center gap-1 rounded-[4px] px-2 py-0.5 font-mono text-[11px] font-medium uppercase tracking-[0.04em];
+}
+
+/* Condensed, heavy headline — stencilled-sign energy. */
+@utility display {
+  font-family: var(--font-display);
+  font-variation-settings: "wdth" 78;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  word-spacing: 0.08em;
+  line-height: 0.95;
+}
+
+@utility num {
+  @apply font-mono tabular-nums;
+}
+
+/* Highlighter-pen stroke behind a word. */
+@utility mark {
+  background-image: linear-gradient(transparent 58%, var(--color-lime) 58%, var(--color-lime) 92%, transparent 92%);
+  padding: 0 0.08em;
+  box-decoration-break: clone;
+}
+
+/* Ruled log-sheet paper. */
+@utility ruled {
+  background-image: repeating-linear-gradient(to bottom, transparent 0, transparent 31px, rgb(20 46 38 / 0.07) 31px, rgb(20 46 38 / 0.07) 32px);
 }
 
 @media print {
@@ -97,7 +140,6 @@ textarea {
     background: white;
   }
   .card {
-    box-shadow: none;
     border: 1px solid #ddd;
   }
 }

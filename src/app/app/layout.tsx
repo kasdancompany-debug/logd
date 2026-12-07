@@ -31,7 +31,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
               <summary className="grid h-10 w-10 cursor-pointer list-none place-items-center rounded-full bg-forest text-sm font-semibold text-lime">
                 {actor.name.slice(0, 1).toUpperCase()}
               </summary>
-              <div className="absolute right-0 mt-2 w-56 overflow-hidden rounded-2xl bg-white py-2 shadow-xl ring-1 ring-cream-200">
+              <div className="absolute right-0 mt-2 w-56 overflow-hidden rounded-lg bg-white py-2 shadow-xl ring-1 ring-cream-200">
                 <p className="px-4 pb-2 text-xs text-muted">
                   {actor.name} · {business.name}
                 </p>

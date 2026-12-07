@@ -31,7 +31,7 @@ export default async function InspectorPage({ params, searchParams }: { params: 
 
   return (
     <div className="mx-auto max-w-3xl bg-white p-6 text-[13px] print:p-0">
-      <form className="no-print mb-6 flex flex-wrap items-end gap-3 rounded-2xl bg-cream p-4">
+      <form className="no-print mb-6 flex flex-wrap items-end gap-3 rounded-lg bg-cream p-4">
         <div>
           <label className="label" htmlFor="from">
             From

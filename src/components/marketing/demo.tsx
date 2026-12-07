@@ -1,71 +1,87 @@
 "use client";
 
 import { useState } from "react";
-import { Check, ProgressRing } from "@/components/ui";
+import { Check } from "@/components/ui";
 
 const TEMPS = [
-  { name: "Walk-in fridge", value: 2.8 },
+  { name: "Walk-in", value: 2.8 },
   { name: "Milk fridge", value: 3.2 },
-  { name: "Chest freezer", value: -19.4 },
+  { name: "Freezer", value: -19.4 },
   { name: "Display case", value: 6.2, out: true },
 ];
-const TASKS = ["Sanitizer mixed & test-strip checked", "Handwashing sinks stocked", "Espresso machine flushed", "Date labels checked"];
+const TASKS = ["Sanitizer mixed & strip-tested", "Hand sinks stocked", "Espresso machine flushed", "Date labels checked"];
 
-/** Fictional data — an interactive taste of the real Today screen. */
-export function PhoneDemo() {
+/** A kitchen order ticket you can actually tap. Fictional data. */
+export function TicketDemo() {
   const [done, setDone] = useState<boolean[]>([true, true, false, false]);
   const [fixed, setFixed] = useState(false);
   const total = TEMPS.length + TASKS.length;
   const count = TEMPS.length - (fixed ? 0 : 1) + done.filter(Boolean).length;
 
   return (
-    <div className="relative mx-auto w-[300px] rounded-[2.6rem] bg-charcoal p-3 shadow-2xl">
-      <div className="absolute left-1/2 top-3 z-10 h-5 w-24 -translate-x-1/2 rounded-b-2xl bg-charcoal" />
-      <div className="h-[580px] overflow-hidden rounded-[2rem] bg-cream">
-        <div className="h-full space-y-3 overflow-y-auto p-3 pt-7">
-          <div className="rounded-2xl bg-forest p-4 text-cream">
-            <div className="flex items-center gap-3">
-              <div className="flex-1">
-                <p className="text-[11px] text-lime/80">Thu · December 3</p>
-                <p className="text-lg font-semibold">Good morning</p>
-                <p className="text-[11px] text-cream/70">Kasdan Co.</p>
-              </div>
-              <ProgressRing done={count} total={total} size={58} />
-            </div>
+    <div className="relative mx-auto w-full max-w-[380px] md:-rotate-[1.5deg]">
+      {/* Perforated top edge */}
+      <div
+        className="h-3 w-full"
+        style={{
+          background: "radial-gradient(circle at 6px 0, transparent 5px, #fff 5.5px) 0 0 / 12px 12px repeat-x",
+        }}
+      />
+      <div className="border-x border-b border-forest/15 bg-white px-5 pb-6 pt-2 shadow-[0_24px_40px_-24px_rgb(20_46_38/0.35)]">
+        <div className="num flex items-center justify-between border-b border-dashed border-forest/25 pb-3 text-[11px] uppercase tracking-[0.08em] text-forest-500">
+          <span>Kasdan Co. · Opening</span>
+          <span>06:58</span>
+        </div>
+
+        <div className="flex items-end justify-between py-4">
+          <div>
+            <p className="display text-3xl text-forest">Good morning.</p>
+            <p className="num mt-1 text-xs text-muted">
+              {count}/{total} done
+            </p>
           </div>
-          <p className="eyebrow px-1 text-[10px]">Temperatures</p>
-          <div className="grid grid-cols-2 gap-2">
-            {TEMPS.map((t) => {
-              const bad = t.out && !fixed;
-              return (
-                <button
-                  key={t.name}
-                  onClick={() => t.out && setFixed(true)}
-                  className={`rounded-xl bg-white p-2.5 text-left shadow-sm ${bad ? "ring-2 ring-alert" : ""}`}
-                >
-                  <p className="truncate text-[11px] font-medium text-forest">{t.name}</p>
-                  <p className={`text-lg font-semibold tabular-nums ${bad ? "text-alert" : "text-forest"}`}>
-                    {(t.out && fixed ? 3.6 : t.value).toFixed(1).replace("-", "−")}°
-                  </p>
-                  {bad && <p className="text-[10px] font-medium text-alert">Tap: fix &amp; recheck</p>}
-                  {t.out && fixed && <p className="text-[10px] text-forest-500">Rechecked ✓</p>}
+          <div className="h-2 w-28 overflow-hidden rounded-full bg-cream-200">
+            <div className="h-full bg-forest transition-all duration-500" style={{ width: `${(count / total) * 100}%` }} />
+          </div>
+        </div>
+
+        <p className="eyebrow">Temperatures</p>
+        <ul className="mt-2 divide-y divide-dashed divide-forest/20 border-y border-dashed border-forest/20">
+          {TEMPS.map((t) => {
+            const bad = t.out && !fixed;
+            return (
+              <li key={t.name}>
+                <button onClick={() => t.out && setFixed(true)} className="flex w-full items-baseline justify-between py-2 text-left" disabled={!t.out || fixed}>
+                  <span className="text-[14px] text-charcoal">{t.name}</span>
+                  <span className="flex items-baseline gap-2">
+                    {bad && <span className="num text-[10px] uppercase tracking-wide text-alert">tap to fix</span>}
+                    {t.out && fixed && <span className="num text-[10px] uppercase tracking-wide text-forest-500">rechecked</span>}
+                    <span className={`num text-[15px] font-medium ${bad ? "rounded-[3px] bg-alert-soft px-1 text-alert" : "text-forest"}`}>
+                      {(t.out && fixed ? 3.4 : t.value).toFixed(1).replace("-", "−")}°
+                    </span>
+                  </span>
                 </button>
-              );
-            })}
-          </div>
-          <p className="eyebrow px-1 text-[10px]">Opening checklist</p>
-          <div className="divide-y divide-cream-200 rounded-xl bg-white shadow-sm">
-            {TASKS.map((t, i) => (
-              <button key={t} onClick={() => setDone((d) => d.map((v, j) => (j === i ? !v : v)))} className="flex w-full items-center gap-2.5 px-3 py-2.5 text-left">
-                <span className={`grid h-5 w-5 shrink-0 place-items-center rounded-md border-2 ${done[i] ? "border-forest bg-forest text-lime" : "border-cream-300"}`}>
+              </li>
+            );
+          })}
+        </ul>
+
+        <p className="eyebrow mt-5">Opening checklist</p>
+        <ul className="mt-2">
+          {TASKS.map((t, i) => (
+            <li key={t}>
+              <button onClick={() => setDone((d) => d.map((v, j) => (j === i ? !v : v)))} className="flex w-full items-center gap-3 py-1.5 text-left">
+                <span className={`grid h-5 w-5 shrink-0 place-items-center rounded-[4px] border-[1.5px] ${done[i] ? "border-forest bg-forest text-lime" : "border-forest/40"}`}>
                   {done[i] && <Check className="h-3 w-3" />}
                 </span>
-                <span className={`text-[12px] ${done[i] ? "text-muted line-through" : "text-charcoal"}`}>{t}</span>
+                <span className={`text-[14px] ${done[i] ? "text-muted line-through decoration-forest/30" : "text-charcoal"}`}>{t}</span>
               </button>
-            ))}
-          </div>
-          <p className="px-1 text-center text-[10px] text-muted">Try it — tap the tasks and the warm display case.</p>
-        </div>
+            </li>
+          ))}
+        </ul>
+        <p className="num mt-4 border-t border-dashed border-forest/25 pt-3 text-center text-[10px] uppercase tracking-[0.1em] text-muted">
+          Try it — tap the tasks and the warm case
+        </p>
       </div>
     </div>
   );

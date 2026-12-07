@@ -52,7 +52,7 @@ export function CoolingSection({ batches, scope, say }: { batches: CoolingView[]
                 </div>
                 <div className="mt-3 flex items-end justify-between gap-3">
                   <p className={`text-sm ${b.status === "failed" ? "font-medium text-alert" : "text-forest"}`}>{b.stageLabel}</p>
-                  {b.latest !== null && <p className="text-2xl font-semibold tabular-nums text-forest">{b.latest.toFixed(1).replace("-", "−")}°</p>}
+                  {b.latest !== null && <p className="num text-2xl font-medium text-forest">{b.latest.toFixed(1).replace("-", "−")}°</p>}
                 </div>
                 {b.open && b.status !== "failed" && (
                   <p className="mt-1 text-xs text-muted">{b.minutesLeft > 60 ? `${Math.floor(b.minutesLeft / 60)}h ${b.minutesLeft % 60}m left` : `${b.minutesLeft} min left`}</p>

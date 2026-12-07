@@ -74,7 +74,7 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
 
 function Step({ n, title, href, cta, children }: { n: number; title: string; href: string; cta: string; children: React.ReactNode }) {
   return (
-    <li className="flex items-center gap-3 rounded-2xl bg-cream p-3 sm:block sm:p-4">
+    <li className="flex items-center gap-3 rounded-lg bg-cream p-3 sm:block sm:p-4">
       <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-forest text-xs font-bold text-lime">{n}</span>
       <div className="min-w-0 flex-1">
         <h3 className="font-semibold text-forest sm:mt-3">{title}</h3>

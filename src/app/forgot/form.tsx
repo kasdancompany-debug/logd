@@ -7,7 +7,7 @@ export function ForgotForm() {
   const [state, action, pending] = useActionState(forgotPasswordAction, undefined);
   if (state?.values?.sent) {
     return (
-      <p className="rounded-2xl bg-lime-300 px-4 py-4 text-sm text-forest">
+      <p className="rounded-lg bg-lime-300 px-4 py-4 text-sm text-forest">
         If an account exists for <strong>{state.values.email}</strong>, a reset link is on its way. It expires in 1 hour — check your spam folder too.
       </p>
     );

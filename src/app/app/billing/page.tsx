@@ -20,11 +20,11 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
     <div className="space-y-6">
       <header>
         <p className="eyebrow">Billing</p>
-        <h1 className="text-2xl font-semibold text-forest">Your plan</h1>
+        <h1 className="display mt-1 text-4xl text-forest sm:text-5xl">Your plan</h1>
         <p className="mt-1 text-sm text-muted">Priced per location, never per employee. Hire as many people as you like.</p>
       </header>
 
-      {success && <p className="rounded-2xl bg-lime-300 px-4 py-3 text-sm font-medium text-forest">Thanks! Your subscription is being activated — this page updates within a minute.</p>}
+      {success && <p className="rounded-lg bg-lime-300 px-4 py-3 text-sm font-medium text-forest">Thanks! Your subscription is being activated — this page updates within a minute.</p>}
 
       <section className="card flex flex-wrap items-center gap-4 p-5">
         <div className="flex-1">
@@ -44,7 +44,7 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
       </section>
 
       {!configured && (
-        <p className="rounded-2xl bg-warn-soft px-4 py-3 text-sm text-warn">
+        <p className="rounded-lg bg-warn-soft px-4 py-3 text-sm text-warn">
           Stripe isn&apos;t configured on this server yet (see README → Billing). Everything else works normally.
         </p>
       )}

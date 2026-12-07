@@ -36,7 +36,7 @@ export default async function HistoryPage({ searchParams }: { searchParams: Prom
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <p className="eyebrow">Records</p>
-          <h1 className="text-2xl font-semibold text-forest">Inspection-ready history</h1>
+          <h1 className="display mt-1 text-4xl text-forest sm:text-5xl">Inspection-ready history</h1>
           <p className="mt-1 text-sm text-muted">Every reading, tick, correction and undo — nothing is ever silently changed.</p>
         </div>
         <div className="flex gap-2">

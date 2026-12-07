@@ -93,7 +93,7 @@ function PadKey({ children, onClick, disabled, className = "bg-white text-forest
       aria-label={label}
       onClick={onClick}
       disabled={disabled}
-      className={`h-16 rounded-2xl text-2xl font-medium shadow-[var(--shadow-card)] transition active:scale-95 disabled:opacity-40 ${className}`}
+      className={`num h-16 rounded-md border border-cream-300 text-2xl transition active:scale-95 disabled:opacity-40 ${className}`}
     >
       {children}
     </button>
