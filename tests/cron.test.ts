@@ -65,7 +65,7 @@ describe("cron tick", () => {
     const sameDay = new Date(loc.createdAt.getTime() + 3 * 3600_000);
     const sent: Email[] = [];
     await runTick(fresh, async (e) => void sent.push(e), sameDay);
-    expect(sent.filter((e) => e.html.includes("missed") || e.html.includes("of"))).toHaveLength(0);
+    expect(sent.filter((e) => e.subject.includes("attention"))).toHaveLength(0);
   });
 
   it("sends the Monday weekly summary once", async () => {

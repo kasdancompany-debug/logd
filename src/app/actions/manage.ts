@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { getDb } from "@/db";
 import { AppError, type Actor } from "@/lib/services/core";
 import * as setup from "@/lib/services/setup";
-import { deleteBusiness } from "@/lib/services/billing";
+import { deleteBusiness, getBusiness } from "@/lib/services/billing";
 import { endSession, requireManagerActor, setCurrentLocation } from "@/lib/server/session";
 import type { Role } from "@/lib/services/core";
 
@@ -100,6 +100,10 @@ export async function addLocationAction(_: ActionState, f: FormData) {
       await applyTemplate(d, a, loc.id, getTemplate(s(f, "templateId")));
     }
     await setCurrentLocation(loc.id);
+    const { syncLocationQuantity } = await import("@/lib/server/stripe");
+    await syncLocationQuantity(await getBusiness(d, a.businessId), (await setup.listLocations(d, a)).length).catch((e) =>
+      console.error("Stripe quantity sync failed", e),
+    );
     return `${loc.name} added`;
   });
 }

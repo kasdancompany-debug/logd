@@ -22,7 +22,7 @@ Optional demo data (stop the dev server first): `npm run seed` → sign in as
 `owner@kasdan.test` / `kasdan-demo-2026` (staff PINs: Maria `1234`, Sam `2468`).
 
 ```bash
-npm test          # 30 tests: schedule maths, tenant isolation, idempotency, cron, billing
+npm test          # 35 tests: schedules, tenant isolation, idempotency, cron, plans, password reset
 npm run lint
 npm run build
 ```
@@ -73,38 +73,46 @@ src/app/admin                Platform admin (MRR, activity, cron health)
 
 ---
 
-## Deploying (Vercel + Supabase + Resend + Stripe)
+## Going live (about 30 minutes)
 
-1. **Database — Supabase** (Canada Central region if available for your plan).
-   Copy the *Transaction pooler* URL (port 6543) into `DATABASE_URL` and the *Session pooler* URL
-   (port 5432) into `DATABASE_URL_UNPOOLED`.
-2. **Vercel** — import the repo. Add the environment variables from `.env.example`. `vercel.json`
-   sets the build command (`npm run vercel-build` runs migrations, then builds) and a 15-minute cron.
-   Vercel Cron sends `Authorization: Bearer $CRON_SECRET` automatically.
-   *Vercel Hobby only allows daily crons and is for non-commercial use — use Pro, or point any free
-   external scheduler (e.g. cron-job.org) at `https://your-domain/api/cron` with that header.*
-3. **Email — Resend.** Verify your sending domain, set `RESEND_API_KEY` and `EMAIL_FROM`.
-4. **Billing — Stripe.** Create three products with monthly + yearly prices (Starter & Professional
-   are *per location* — checkout sends quantity = number of locations; Multi-location is flat).
-   Put the price IDs in `STRIPE_PRICE_*`. Add a webhook endpoint `https://your-domain/api/stripe/webhook`
-   for `checkout.session.completed` and `customer.subscription.*`, copy its secret to
-   `STRIPE_WEBHOOK_SECRET`. Enable the Customer Portal. Register for GST/HST and turn on Stripe Tax
-   (`STRIPE_AUTOMATIC_TAX=1`) before charging Canadian customers.
-5. Set `APP_URL` to your domain and `PLATFORM_ADMIN_EMAILS` to your email. Sign up, then open `/admin`.
+**1. Vercel + database.** vercel.com → *Add New → Project* → import `kasdancompany-debug/logd`.
+Open *Storage → Create → Neon (Postgres)* and connect it to the project — it sets `DATABASE_URL` and
+`DATABASE_URL_UNPOOLED` automatically. Add env vars `APP_URL` (your URL), `CRON_SECRET` (any long random
+string) and `PLATFORM_ADMIN_EMAILS` (your email). Deploy — the build runs migrations first. Check that
+`/api/health` returns `{"ok":true}`.
 
-**Backups:** Supabase Pro takes daily backups (7-day retention); turn on Point-in-Time Recovery when you
-have paying customers. Owners can also download a full JSON export any time (Settings).
+**2. Alerts every 15 minutes (free).** GitHub → repo → *Settings → Secrets and variables → Actions* → add
+`APP_URL` and `CRON_SECRET` (same values). `.github/workflows/cron.yml` then calls `/api/cron` every 15
+minutes. `vercel.json` also runs it daily as a safety net (Vercel Hobby only allows daily crons).
+
+**3. Email — Resend.** Verify your domain, create an API key, set `RESEND_API_KEY` and `EMAIL_FROM`.
+Until then emails (including password-reset links) only appear in Vercel's logs.
+
+**4. Billing — Stripe.** With your **test** key: `STRIPE_SECRET_KEY=sk_test_... APP_URL=https://your-url npm run stripe:setup`.
+It creates the three plans (monthly + yearly, CAD) and the webhook, and prints every `STRIPE_*` variable to
+paste into Vercel. Enable the Customer Portal. Test with card `4242 4242 4242 4242`. Re-run with the live
+key when ready. Register for GST/HST and set `STRIPE_AUTOMATIC_TAX=1` before charging Canadians.
+
+**5. Domain.** Add it in Vercel → *Domains*, update `APP_URL` (Vercel and GitHub), re-run `stripe:setup`.
+
+**6. Monitoring.** Point UptimeRobot (free) at `/api/health`. `/admin` shows cron health and inactive customers.
+
+> Vercel Hobby (free) is fine for the Kasdan pilot, but its terms are non-commercial — switch to Pro
+> (US$20/mo) before the first paying customer.
+
+**Backups:** Neon keeps point-in-time history (window depends on plan). Owners can also download a full
+JSON export any time (Settings).
 
 ### Realistic monthly infrastructure cost (verify current pricing)
 
 | | Pilot (Kasdan + a few) | ~170 locations |
 |---|---|---|
-| Vercel Pro | US$20 | US$20 |
-| Supabase Pro | US$25 | US$25 (+ storage if photos grow) |
+| Vercel | free (pilot) | US$20 (Pro) |
+| Neon Postgres | free tier | ~US$19–25 |
 | Resend | free (3k emails/mo) | ~US$20 |
 | Domain | ~C$2 | ~C$2 |
 | Stripe fees | — | ~2.9% + C$0.30 per charge ≈ C$350/mo on C$10k MRR |
-| **Total** | **≈ C$65/mo** | **≈ C$95/mo + ~3.5% of revenue** |
+| **Total** | **≈ C$0–5/mo** | **≈ C$95/mo + ~3.5% of revenue** |
 
 No AI APIs, no SMS, no per-seat vendor costs.
 

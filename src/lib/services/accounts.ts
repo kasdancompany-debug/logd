@@ -179,3 +179,58 @@ export async function actorFromSession(d: DB, token: string | undefined, scope?:
 export async function deleteSession(d: DB, token: string) {
   await d.delete(schema.sessions).where(eq(schema.sessions.id, sha256(token)));
 }
+
+// ---------------------------------------------------------------------------
+// Passwords
+// ---------------------------------------------------------------------------
+
+const RESET_MINUTES = 60;
+
+/**
+ * Creates a one-time reset token for an owner/manager. Returns null (silently) for unknown
+ * emails so the response never reveals who has an account.
+ */
+export async function requestPasswordReset(d: DB, emailRaw: string, ip: string) {
+  const email = emailRaw.trim().toLowerCase();
+  await rateLimit(d, `reset:${email}`, 3, 3600);
+  await rateLimit(d, `reset-ip:${ip}`, 10, 3600);
+  const [user] = await d
+    .select()
+    .from(schema.users)
+    .where(and(sql`lower(${schema.users.email}) = ${email}`, eq(schema.users.active, true)));
+  if (!user || !user.passwordHash) return null;
+  const token = randomToken(32);
+  await d.insert(schema.passwordResets).values({
+    id: sha256(token),
+    userId: user.id,
+    expiresAt: new Date(Date.now() + RESET_MINUTES * 60_000),
+  });
+  return { token, user };
+}
+
+export async function resetPassword(d: DB, token: string, password: string) {
+  if (password.length < 8) throw new AppError("Password must be at least 8 characters.");
+  const [reset] = await d
+    .select()
+    .from(schema.passwordResets)
+    .where(and(eq(schema.passwordResets.id, sha256(token)), isNull(schema.passwordResets.usedAt), gt(schema.passwordResets.expiresAt, new Date())));
+  if (!reset) throw new AppError("This reset link has expired or was already used. Please request a new one.", "not_found");
+  const passwordHash = await hashSecret(password);
+  await d.transaction(async (tx) => {
+    await tx.update(schema.passwordResets).set({ usedAt: new Date() }).where(eq(schema.passwordResets.id, reset.id));
+    await tx.update(schema.users).set({ passwordHash }).where(eq(schema.users.id, reset.userId));
+    // Sign out everywhere: whoever knew the old password is out.
+    await tx.delete(schema.sessions).where(eq(schema.sessions.userId, reset.userId));
+  });
+  const [user] = await d.select().from(schema.users).where(eq(schema.users.id, reset.userId));
+  return user;
+}
+
+export async function changePassword(d: DB, actor: Actor, current: string, next: string) {
+  if (next.length < 8) throw new AppError("New password must be at least 8 characters.");
+  await rateLimit(d, `chpw:${actor.userId}`, 10, 3600);
+  const [user] = await d.select().from(schema.users).where(eq(schema.users.id, actor.userId));
+  if (!user || !(await verifySecret(current, user.passwordHash))) throw new AppError("Your current password isn't right.", "forbidden");
+  await d.update(schema.users).set({ passwordHash: await hashSecret(next) }).where(eq(schema.users.id, user.id));
+  await audit(d, actor, "change_password", "user", user.id);
+}

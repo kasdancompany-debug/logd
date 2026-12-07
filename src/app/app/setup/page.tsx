@@ -5,6 +5,8 @@ import { CopyButton } from "@/components/copy-button";
 import * as A from "@/app/actions/manage";
 import { listChecklists, listLocations, listStations, listUnits } from "@/lib/services/setup";
 import { ownedLocation } from "@/lib/services/core";
+import { featuresFor, getBusiness } from "@/lib/services/billing";
+import { Upsell } from "@/components/upsell";
 import { currentLocationId, requireManagerActor } from "@/lib/server/session";
 import { kioskUrl, qrSvg } from "@/lib/server/qr";
 import { TEMPLATES } from "@/lib/templates";
@@ -32,13 +34,15 @@ export default async function SetupPage() {
   const actor = await requireManagerActor();
   const d = await getDb();
   const locationId = await currentLocationId(actor);
-  const [location, units, lists, stations, locations] = await Promise.all([
+  const [location, units, lists, stations, locations, business] = await Promise.all([
     ownedLocation(d, actor, locationId),
     listUnits(d, actor, locationId),
     listChecklists(d, actor, locationId),
     listStations(d, actor, locationId),
     listLocations(d, actor),
+    getBusiness(d, actor.businessId),
   ]);
+  const features = featuresFor(business);
   const kiosk = kioskUrl(location.kioskToken);
   const kioskQr = await qrSvg(kiosk);
   const tzs = TIMEZONES.includes(location.timezone) ? TIMEZONES : [location.timezone, ...TIMEZONES];
@@ -214,11 +218,15 @@ export default async function SetupPage() {
               </ActionForm>
             </div>
           ))}
-          <ActionForm action={A.addStationAction} resetOnSuccess className="flex gap-2 p-4" showSuccess={false}>
-            <input type="hidden" name="locationId" value={location.id} />
-            <input name="name" required placeholder="e.g. Espresso bar, Walk-in, Fryer" className="field py-2" />
-            <button className="btn-primary py-2">Add</button>
-          </ActionForm>
+          {features.qrStations ? (
+            <ActionForm action={A.addStationAction} resetOnSuccess className="flex gap-2 p-4" showSuccess={false}>
+              <input type="hidden" name="locationId" value={location.id} />
+              <input name="name" required placeholder="e.g. Espresso bar, Walk-in, Fryer" className="field py-2" />
+              <button className="btn-primary py-2">Add</button>
+            </ActionForm>
+          ) : (
+            <Upsell>QR stations are part of the Professional plan.</Upsell>
+          )}
         </div>
       </section>
 
@@ -259,7 +267,11 @@ export default async function SetupPage() {
       {actor.role === "owner" && (
         <section className="card p-5">
           <h2 className="text-lg font-semibold text-forest">Add another location</h2>
-          <p className="text-sm text-muted">You have {locations.length}. Each location has its own equipment, checklists and kitchen link.</p>
+          <p className="text-sm text-muted">
+            You have {locations.length}. Each location has its own equipment, checklists and kitchen link.
+            {business.subscriptionStatus === "active" && business.plan !== "multi" ? " Your subscription is billed per location and will update automatically (prorated)." : ""}
+            {features.maxLocations ? ` Your plan includes up to ${features.maxLocations}.` : ""}
+          </p>
           <ActionForm action={A.addLocationAction} resetOnSuccess className="mt-4 grid gap-3 sm:grid-cols-4">
             <input name="name" required placeholder="Location name" className="field sm:col-span-2" />
             <select name="timezone" defaultValue={location.timezone} className="field">

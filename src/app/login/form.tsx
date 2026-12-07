@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
+import Link from "next/link";
 import { loginAction } from "@/app/actions/auth";
 
 export function LoginForm() {
@@ -14,9 +15,14 @@ export function LoginForm() {
         <input id="email" name="email" type="email" autoComplete="email" required defaultValue={state?.values?.email} className="field" />
       </div>
       <div>
-        <label className="label" htmlFor="password">
-          Password
-        </label>
+        <div className="flex items-baseline justify-between">
+          <label className="label" htmlFor="password">
+            Password
+          </label>
+          <Link href="/forgot" className="text-xs font-medium text-forest-500 hover:underline">
+            Forgot password?
+          </Link>
+        </div>
         <input id="password" name="password" type="password" autoComplete="current-password" required className="field" />
       </div>
       {state?.error && <p className="rounded-xl bg-alert-soft px-4 py-3 text-sm text-alert">{state.error}</p>}

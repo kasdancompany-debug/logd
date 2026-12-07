@@ -4,6 +4,7 @@ import { deleteBusinessAction } from "@/app/actions/manage";
 import { getBusiness } from "@/lib/services/billing";
 import { recentAudit } from "@/lib/services/history";
 import { requireManagerActor } from "@/lib/server/session";
+import { PasswordForm } from "./password-form";
 
 export const metadata = { title: "Settings & data" };
 
@@ -19,6 +20,11 @@ export default async function SettingsPage() {
         <h1 className="text-2xl font-semibold text-forest">Your data</h1>
         <p className="mt-1 text-sm text-muted">It&apos;s yours. Take it with you any time.</p>
       </header>
+
+      <section className="card p-5">
+        <h2 className="font-semibold text-forest">Your password</h2>
+        <PasswordForm />
+      </section>
 
       <section className="card p-5">
         <h2 className="font-semibold text-forest">Export everything</h2>

@@ -2,7 +2,7 @@ import { notFound } from "next/navigation";
 import { getDb } from "@/db";
 import { Board } from "@/components/board/board";
 import { Wordmark } from "@/components/logo";
-import { accessFor, getBusiness } from "@/lib/services/billing";
+import { accessFor, featuresFor, getBusiness } from "@/lib/services/billing";
 import { getBoard } from "@/lib/services/board";
 import { kioskRoster } from "@/lib/services/setup";
 import { getScopedActor, resolveScope } from "@/lib/server/session";
@@ -29,7 +29,12 @@ export async function KioskPage({ token }: { token: string }) {
         </div>
       </header>
       <main className="mx-auto max-w-3xl px-4 py-5">
-        {!access.canWrite ? (
+        {scope.stationId && !featuresFor(business).qrStations ? (
+          <div className="card p-8 text-center">
+            <p className="font-semibold text-forest">This QR code isn&apos;t active on the current plan</p>
+            <p className="mt-1 text-sm text-muted">Use the kitchen tablet instead, or ask the owner to switch to Professional.</p>
+          </div>
+        ) : !access.canWrite ? (
           <div className="card p-8 text-center">
             <p className="font-semibold text-forest">Logging is paused</p>
             <p className="mt-1 text-sm text-muted">Please ask the owner to check the subscription. All records are safe.</p>

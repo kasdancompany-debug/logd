@@ -27,3 +27,17 @@ export function planFromPrice(price: string | undefined | null): PlanId | null {
   }
   return null;
 }
+
+/**
+ * Per-location plans bill quantity = number of locations. Call after adding a location
+ * so the subscription (and the next invoice, prorated) matches reality.
+ */
+export async function syncLocationQuantity(business: { plan: string; subscriptionStatus: string; stripeSubscriptionId: string | null }, locationCount: number) {
+  if (!stripeConfigured() || !business.stripeSubscriptionId || business.plan === "multi") return;
+  if (business.subscriptionStatus !== "active" && business.subscriptionStatus !== "past_due") return;
+  const sub = await stripe().subscriptions.retrieve(business.stripeSubscriptionId);
+  const item = sub.items.data[0];
+  if (item && item.quantity !== locationCount) {
+    await stripe().subscriptionItems.update(item.id, { quantity: Math.max(1, locationCount), proration_behavior: "create_prorations" });
+  }
+}

@@ -76,6 +76,17 @@ export const sessions = pgTable("sessions", {
   createdAt: createdAt(),
 });
 
+/** One-time password reset links. Only the SHA-256 of the token is stored. */
+export const passwordResets = pgTable("password_resets", {
+  id: text("id").primaryKey(),
+  userId: uuid("user_id")
+    .notNull()
+    .references(() => users.id, { onDelete: "cascade" }),
+  expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+  usedAt: timestamp("used_at", { withTimezone: true }),
+  createdAt: createdAt(),
+});
+
 // ---------------------------------------------------------------------------
 // Configuration: stations, equipment, checklists
 // ---------------------------------------------------------------------------

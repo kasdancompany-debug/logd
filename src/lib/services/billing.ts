@@ -71,3 +71,36 @@ export async function deleteBusiness(d: DB, actor: Actor, confirmName: string) {
   await d.delete(schema.businesses).where(eq(schema.businesses.id, b.id));
   return b;
 }
+
+// ---------------------------------------------------------------------------
+// Plan features
+// ---------------------------------------------------------------------------
+
+export type Features = {
+  plan: string;
+  qrStations: boolean;
+  alerts: boolean;
+  certifications: boolean;
+  /** null = unlimited (billed per location). */
+  maxLocations: number | null;
+};
+
+/** Trials get everything so people see the full product; paid plans get what the pricing page says. */
+export function featuresFor(b: Business): Features {
+  const paid = b.subscriptionStatus === "active" || b.subscriptionStatus === "past_due";
+  const plan = paid ? b.plan : "trial";
+  if (plan === "starter") return { plan, qrStations: false, alerts: false, certifications: false, maxLocations: null };
+  if (plan === "multi") return { plan, qrStations: true, alerts: true, certifications: true, maxLocations: 3 };
+  return { plan, qrStations: true, alerts: true, certifications: true, maxLocations: null };
+}
+
+export const FEATURE_LABEL = {
+  qrStations: "QR stations",
+  alerts: "Email alerts",
+  certifications: "Certification tracking",
+} as const;
+
+export async function requireFeature(d: DB, businessId: string, feature: keyof typeof FEATURE_LABEL) {
+  const f = featuresFor(await getBusiness(d, businessId));
+  if (!f[feature]) throw new AppError(`${FEATURE_LABEL[feature]} are part of the Professional plan. Upgrade in Billing to turn them on.`, "forbidden");
+}

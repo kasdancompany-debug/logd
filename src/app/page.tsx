@@ -135,9 +135,9 @@ export default function Home() {
             <div className="mt-10 grid gap-5 md:grid-cols-3">
               {(
                 [
-                  ["starter", ["Temperature logs", "Daily checklists", "Cleaning schedules", "Unlimited team members", "CSV export"]],
-                  ["pro", ["Everything in Starter", "QR code stations", "Missed-task & out-of-range alerts", "Printable inspection reports", "Certifications & maintenance", "Photo evidence"]],
-                  ["multi", ["Up to 3 locations", "Everything in Professional", "One login for every location", "Weekly summary email", "Shared templates"]],
+                  ["starter", ["Temperature logs with corrective actions", "Opening, closing & cleaning checklists", "Maintenance schedules & photo evidence", "Printable inspection reports & CSV", "Kitchen tablet with staff PINs", "Unlimited team members"]],
+                  ["pro", ["Everything in Starter", "QR code stations on every fridge", "Missed-task & out-of-range email alerts", "Certification tracking & reminders", "Weekly summary email"]],
+                  ["multi", ["Up to 3 locations", "Everything in Professional", "One login for every location", "Switch locations in one tap"]],
                 ] as const
               ).map(([id, items]) => {
                 const p = PLANS[id];

@@ -3,13 +3,16 @@ import { ActionForm } from "@/components/action-form";
 import * as A from "@/app/actions/manage";
 import { listCertifications, listTeam } from "@/lib/services/setup";
 import { requireManagerActor } from "@/lib/server/session";
+import { featuresFor, getBusiness } from "@/lib/services/billing";
+import { Upsell } from "@/components/upsell";
 
 export const metadata = { title: "Team" };
 
 export default async function TeamPage() {
   const actor = await requireManagerActor();
   const d = await getDb();
-  const [team, certs] = await Promise.all([listTeam(d, actor), listCertifications(d, actor)]);
+  const [team, certs, business] = await Promise.all([listTeam(d, actor), listCertifications(d, actor), getBusiness(d, actor.businessId)]);
+  const canCertify = featuresFor(business).certifications;
   const today = isoDateFromNow(0);
   const soon = isoDateFromNow(30);
   const isOwner = actor.role === "owner";
@@ -118,6 +121,8 @@ export default async function TeamPage() {
               </div>
             );
           })}
+          {!canCertify && <Upsell>Certification tracking and expiry reminders are part of the Professional plan.</Upsell>}
+          {canCertify && (
           <ActionForm action={A.addCertAction} resetOnSuccess className="grid gap-2 p-4 sm:grid-cols-4">
             <select name="userId" required className="field py-2">
               {team
@@ -132,6 +137,7 @@ export default async function TeamPage() {
             <input name="expiresOn" type="date" className="field py-2" aria-label="Expiry date" />
             <button className="btn-primary py-2 sm:col-span-4 sm:justify-self-start">Add certificate</button>
           </ActionForm>
+          )}
         </div>
       </section>
     </div>

@@ -4,6 +4,7 @@ import { hashSecret, randomToken } from "@/lib/crypto";
 import { DEFAULT_RANGES } from "@/lib/templates";
 import { isValidTimeZone, parseHHMM } from "@/lib/time";
 import { AppError, audit, ownedLocation, requireManager, requireOwner, type Actor, type Role } from "./core";
+import { featuresFor, getBusiness, requireFeature } from "./billing";
 
 function cleanName(s: string, what = "Name") {
   const v = s.trim().slice(0, 120);
@@ -144,6 +145,7 @@ export async function listCertifications(d: DB, actor: Actor) {
 
 export async function addCertification(d: DB, actor: Actor, input: { userId: string; name: string; expiresOn: string | null }) {
   requireManager(actor);
+  await requireFeature(d, actor.businessId, "certifications");
   await ownedUser(d, actor, input.userId);
   if (input.expiresOn && !/^\d{4}-\d{2}-\d{2}$/.test(input.expiresOn)) throw new AppError("Invalid date.");
   const [c] = await d
@@ -173,6 +175,10 @@ export async function listLocations(d: DB, actor: Actor) {
 export async function addLocation(d: DB, actor: Actor, input: { name: string; timezone: string }) {
   requireOwner(actor);
   if (!isValidTimeZone(input.timezone)) throw new AppError("Unknown time zone.");
+  const { maxLocations } = featuresFor(await getBusiness(d, actor.businessId));
+  if (maxLocations !== null && (await listLocations(d, actor)).length >= maxLocations) {
+    throw new AppError(`Your plan includes up to ${maxLocations} locations. Contact us for more.`, "forbidden");
+  }
   const [loc] = await d
     .insert(schema.locations)
     .values({ businessId: actor.businessId, name: cleanName(input.name), timezone: input.timezone, kioskToken: randomToken() })
@@ -211,6 +217,7 @@ export async function listStations(d: DB, actor: Actor, locationId: string) {
 
 export async function addStation(d: DB, actor: Actor, locationId: string, name: string) {
   requireManager(actor);
+  await requireFeature(d, actor.businessId, "qrStations");
   await ownedLocation(d, actor, locationId);
   const [s] = await d
     .insert(schema.stations)

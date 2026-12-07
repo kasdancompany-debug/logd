@@ -8,7 +8,8 @@ export const sendEmail: Sender = async ({ to, subject, html }) => {
   if (!to.length) return;
   const key = process.env.RESEND_API_KEY;
   if (!key) {
-    console.log(`[email:dev] to=${to.join(",")} subject="${subject}"`);
+    const links = [...html.matchAll(/href="([^"]+)"/g)].map((m) => m[1]);
+    console.log(`[email:dev] to=${to.join(",")} subject="${subject}"${links.length ? ` links=${links.join(" ")}` : ""}`);
     return;
   }
   const res = await fetch("https://api.resend.com/emails", {

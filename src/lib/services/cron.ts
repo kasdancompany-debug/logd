@@ -4,7 +4,7 @@ import { appUrl, emailLayout, type Sender } from "@/lib/email";
 import { fmtC, describeRange, LATE_GRACE_MIN, minutesLate } from "@/lib/schedule";
 import { addDays, formatHHMM, localNow, parseHHMM, weekStart } from "@/lib/time";
 import { BRAND } from "@/lib/brand";
-import { accessFor } from "./billing";
+import { accessFor, featuresFor } from "./billing";
 import { getBoard } from "./board";
 import type { Actor } from "./core";
 
@@ -69,6 +69,7 @@ export async function runTick(d: DB, send: Sender, at: Date = new Date()): Promi
   const businesses = await d.select().from(schema.businesses);
   for (const b of businesses) {
     if (!accessFor(b, at).canWrite) continue;
+    const features = featuresFor(b);
     try {
       const to = await managerEmails(d, b.id);
       const system: Actor = { userId: "00000000-0000-0000-0000-000000000000", name: "System", role: "owner", businessId: b.id, email: null };
@@ -76,6 +77,7 @@ export async function runTick(d: DB, send: Sender, at: Date = new Date()): Promi
 
       for (const loc of locations) {
         result.locations++;
+        if (!features.alerts) continue; // Starter plan: no email alerts
         const board = await getBoard(d, system, loc.id, { at });
         const now = board.now;
         const lines = new Map<string, string>();
@@ -117,7 +119,7 @@ export async function runTick(d: DB, send: Sender, at: Date = new Date()): Promi
       // Weekly summary: Monday from 8am, local to the first location.
       const tz = locations[0]?.timezone ?? "America/Toronto";
       const now = localNow(tz, at);
-      if (now.weekday === 1 && now.minutes >= 8 * 60) {
+      if (features.alerts && now.weekday === 1 && now.minutes >= 8 * 60) {
         const lastMonday = addDays(weekStart(now.date), -7);
         const claimed = await claim(d, b.id, [`weekly:${b.id}:${lastMonday}`]);
         if (claimed.length && to.length) {
@@ -132,7 +134,7 @@ export async function runTick(d: DB, send: Sender, at: Date = new Date()): Promi
       }
 
       // Certification reminders: 30 days, 7 days, expired.
-      const certs = await d
+      const certs = !features.certifications ? [] : await d
         .select({ c: schema.certifications, name: schema.users.name })
         .from(schema.certifications)
         .innerJoin(schema.users, eq(schema.users.id, schema.certifications.userId))
