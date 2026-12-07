@@ -7,8 +7,8 @@ import Stripe from "stripe";
 
 const PLANS = [
   { key: "starter", name: "LOGD Starter", monthly: 2900, description: "Per location: temperature logs, checklists, cleaning schedules, reports" },
-  { key: "pro", name: "LOGD Professional", monthly: 5900, description: "Per location: everything in Starter plus text alerts, cooling logs, delivery checks, inspector links, QR stations" },
-  { key: "multi", name: "LOGD Multi-location", monthly: 14900, description: "Up to 3 locations, everything included" },
+  { key: "pro", name: "LOGD Professional", monthly: 4900, description: "Per location: everything in Starter plus text alerts, cooling logs, delivery checks, inspector links, QR stations" },
+  { key: "multi", name: "LOGD Multi-location", monthly: 12900, description: "Up to 3 locations, everything included" },
 ] as const;
 
 async function main() {

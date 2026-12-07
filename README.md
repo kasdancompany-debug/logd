@@ -6,7 +6,7 @@ The digital operating binder for independent cafés, bakeries and restaurants.
 maintenance schedules, photo evidence, kitchen tablet with staff PINs, printable inspection reports, CSV,
 monthly "what LOGD did for you" report.
 
-**Professional ($59/location):** everything above plus instant **text alerts** (warm fridge, missed checks,
+**Professional ($49/location):** everything above plus instant **text alerts** (warm fridge, missed checks,
 slow cooling), **cooling logs with two-stage timers**, **delivery checks** (probe, invoice photo,
 accept/reject), a one-tap read-only **inspector link** (90 days), QR stations, email alerts, weekly summary
 and certification reminders. Trials get everything.

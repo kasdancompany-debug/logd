@@ -10,9 +10,9 @@ export const BRAND = {
 } as const;
 
 export const PLANS = {
-  starter: { name: "Starter", monthly: 29, blurb: "One location, the essentials" },
-  pro: { name: "Professional", monthly: 59, blurb: "Everything, for one location" },
-  multi: { name: "Multi-location", monthly: 149, blurb: "Up to 3 locations" },
+  starter: { name: "Starter", monthly: 29, blurb: "The digital binder, per location" },
+  pro: { name: "Professional", monthly: 49, blurb: "Everything, per location" },
+  multi: { name: "Multi-location", monthly: 129, blurb: "Professional for up to 3 locations" },
 } as const;
 
 export type PlanId = keyof typeof PLANS;
