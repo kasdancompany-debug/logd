@@ -19,6 +19,7 @@ const nextConfig: NextConfig = {
       { source: "/k/:path*", headers: [{ key: "Referrer-Policy", value: "no-referrer" }] },
       { source: "/s/:path*", headers: [{ key: "Referrer-Policy", value: "no-referrer" }] },
       { source: "/reset/:path*", headers: [{ key: "Referrer-Policy", value: "no-referrer" }] },
+      { source: "/i/:path*", headers: [{ key: "Referrer-Policy", value: "no-referrer" }] },
     ];
   },
   experimental: {

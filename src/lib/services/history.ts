@@ -4,14 +4,14 @@ import { addDays } from "@/lib/time";
 import { AppError, ownedLocation, type Actor } from "./core";
 
 export type RecordRow = {
-  kind: "temperature" | "task";
+  kind: "temperature" | "task" | "cooling" | "delivery";
   day: string;
   at: Date;
   what: string;
   detail: string;
   value: string;
   by: string;
-  flag: "ok" | "out-of-range" | "corrected" | "voided";
+  flag: "ok" | "out-of-range" | "corrected" | "voided" | "failed" | "rejected";
   note: string;
 };
 
@@ -44,7 +44,56 @@ export async function getRecords(d: DB, actor: Actor, locationId: string, from: 
     )
     .orderBy(asc(schema.completions.completedAt));
 
+  const inRangeOf = (col: unknown) => sql`(${col} at time zone ${tz})::date between ${from}::date and ${to}::date`;
+  const cooling = await d
+    .select({ c: schema.coolingChecks, b: schema.coolingBatches })
+    .from(schema.coolingChecks)
+    .innerJoin(schema.coolingBatches, eq(schema.coolingBatches.id, schema.coolingChecks.batchId))
+    .where(and(eq(schema.coolingBatches.locationId, location.id), inRangeOf(schema.coolingChecks.at)));
+  const closedBatches = await d
+    .select()
+    .from(schema.coolingBatches)
+    .where(and(eq(schema.coolingBatches.locationId, location.id), sql`${schema.coolingBatches.closedAt} is not null`, inRangeOf(schema.coolingBatches.closedAt)));
+  const deliveries = await d
+    .select()
+    .from(schema.deliveries)
+    .where(and(eq(schema.deliveries.locationId, location.id), inRangeOf(schema.deliveries.at)));
+  const localDay = (at: Date) => at.toLocaleDateString("en-CA", { timeZone: tz });
+
   const rows: RecordRow[] = [
+    ...cooling.map(({ c, b }) => ({
+      kind: "cooling" as const,
+      day: localDay(c.at),
+      at: c.at,
+      what: b.food,
+      detail: c.at.getTime() === b.startedAt.getTime() ? "Cooling started" : "Cooling check",
+      value: `${c.valueC.toFixed(1)}°C`,
+      by: c.byName,
+      flag: "ok" as const,
+      note: "",
+    })),
+    ...closedBatches.map((b) => ({
+      kind: "cooling" as const,
+      day: localDay(b.closedAt!),
+      at: b.closedAt!,
+      what: b.food,
+      detail: "Cooling result",
+      value: b.status === "passed" ? "Passed" : b.status === "failed" ? "Failed" : "Discarded",
+      by: b.closedByName ?? "",
+      flag: b.status === "passed" ? ("ok" as const) : ("failed" as const),
+      note: b.note ?? "",
+    })),
+    ...deliveries.map((r) => ({
+      kind: "delivery" as const,
+      day: localDay(r.at),
+      at: r.at,
+      what: r.supplier,
+      detail: `Delivery · ${r.category}`,
+      value: r.valueC === null ? (r.accepted ? "Accepted" : "Rejected") : `${r.valueC.toFixed(1)}°C`,
+      by: r.byName,
+      flag: !r.accepted ? ("rejected" as const) : r.inRange ? ("ok" as const) : ("out-of-range" as const),
+      note: [r.accepted ? "Accepted" : "Rejected", r.note, r.photoId && "Invoice photo"].filter(Boolean).join(" · "),
+    })),
     ...temps.map(({ r, unit }) => ({
       kind: "temperature" as const,
       day: r.day,

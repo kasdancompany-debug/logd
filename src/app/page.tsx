@@ -5,15 +5,15 @@ import { BRAND, PLANS, TRIAL_DAYS } from "@/lib/brand";
 import { TEMPLATES } from "@/lib/templates";
 
 const FEATURES = [
+  { t: "Text alerts, instantly", d: "A fridge reads warm at 3pm? Your phone buzzes before the milk turns. Missed opening checks and slow cooling too — each problem texted once.", i: "M22 16.9v3a2 2 0 01-2.2 2 19.8 19.8 0 01-8.6-3.1 19.5 19.5 0 01-6-6A19.8 19.8 0 012.1 4.2 2 2 0 014.1 2h3a2 2 0 012 1.7c.1.9.4 1.8.7 2.7a2 2 0 01-.5 2.1L8 9.8a16 16 0 006 6l1.3-1.3a2 2 0 012.1-.4c.9.3 1.8.6 2.7.7a2 2 0 011.7 2z" },
   { t: "Temperature logs", d: "Fridges, freezers and hot holding. Out-of-range readings can't be saved without a corrective action — exactly what an inspector wants to see.", i: "M14 14.76V3.5a2.5 2.5 0 00-5 0v11.26a4.5 4.5 0 105 0z" },
-  { t: "Opening & closing checklists", d: "Tasks reset on their own every open day. See who ticked what, and when, at a glance.", i: "M9 11l3 3L22 4M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11" },
-  { t: "Cleaning schedules", d: "Daily, weekly and monthly tasks with sign-offs and optional photo proof.", i: "M3 21h18M5 21V7l8-4v18M19 21V11l-6-4" },
+  { t: "Cooling logs with timers", d: "Soup, rice, fillings: start a timer, LOGD tells staff when to probe and flags anything cooling too slowly — the check most kitchens get wrong.", i: "M12 22a10 10 0 100-20 10 10 0 000 20zM12 6v6l4 2" },
+  { t: "Delivery checks", d: "Probe it, snap the invoice, accept or reject. Warm deliveries go back with the driver — with proof on file.", i: "M1 3h15v13H1zM16 8h4l3 3v5h-7zM5.5 21a2.5 2.5 0 100-5 2.5 2.5 0 000 5zM18.5 21a2.5 2.5 0 100-5 2.5 2.5 0 000 5z" },
+  { t: "Inspector link", d: "Inspector at the door? Hand over a read-only link to 90 days of records. No binder, no scramble.", i: "M10 13a5 5 0 007.5.5l3-3a5 5 0 00-7-7l-1.7 1.7M14 11a5 5 0 00-7.5-.5l-3 3a5 5 0 007 7l1.7-1.7" },
+  { t: "Opening, closing & cleaning", d: "Tasks reset on their own every open day, with sign-offs and optional photo proof. See who did what, and when.", i: "M9 11l3 3L22 4M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11" },
   { t: "QR code stations", d: "Stick a code on each fridge or station. Staff scan, punch their PIN and log — no app to install.", i: "M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h3v3h-3zM18 18h3v3h-3z" },
-  { t: "Missed-task alerts", d: "Managers get one tidy email when something's late or out of range. Never the same alert twice.", i: "M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 01-3.4 0" },
-  { t: "Inspection-ready reports", d: "Print or save a clean PDF of any date range in seconds. CSV for your accountant or head office.", i: "M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8zM14 2v6h6M8 13h8M8 17h5" },
-  { t: "Certifications", d: "Track food handler certificates. Automatic reminders 30 and 7 days before they expire.", i: "M12 15a7 7 0 100-14 7 7 0 000 14zM8.2 13.9L7 23l5-3 5 3-1.2-9.1" },
-  { t: "Equipment maintenance", d: "Recurring reminders for espresso machine gaskets, fryer oil, condenser coils and thermometer calibration.", i: "M14.7 6.3a1 1 0 000 1.4l1.6 1.6a1 1 0 001.4 0l3.8-3.8a6 6 0 01-7.9 7.9l-6.9 6.9a2.1 2.1 0 01-3-3l6.9-6.9a6 6 0 017.9-7.9z" },
-  { t: "Honest audit trail", d: "Nothing is silently overwritten. Corrections and undos are kept with who, when and why.", i: "M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" },
+  { t: "Your month, in numbers", d: "Every month: records logged, problems caught, hours saved and who on your team is pulling their weight.", i: "M3 3v18h18M7 14l4-4 4 4 5-6" },
+  { t: "Certifications & maintenance", d: "Food handler certificates with expiry reminders. Recurring jobs for gaskets, fryer oil, coils and thermometer checks.", i: "M12 15a7 7 0 100-14 7 7 0 000 14zM8.2 13.9L7 23l5-3 5 3-1.2-9.1" },
 ];
 
 const FAQ = [
@@ -131,12 +131,15 @@ export default function Home() {
           <div className="mx-auto max-w-6xl px-5 py-20">
             <p className="eyebrow">Pricing</p>
             <h2 className="mt-2 text-3xl font-semibold tracking-tight text-forest sm:text-4xl">Per location. Never per employee.</h2>
-            <p className="mt-3 text-muted">All prices in CAD. {TRIAL_DAYS}-day free trial, no card required. Yearly plans get two months free.</p>
+            <p className="mt-3 text-muted">All prices in CAD. {TRIAL_DAYS}-day free trial with everything on, no card required. Yearly plans get two months free.</p>
+            <p className="mt-4 max-w-2xl rounded-2xl bg-lime-300 px-5 py-4 text-forest">
+              <strong>The math:</strong> a fridge drifting warm can cost $1,000+ in product. Catch it at the 3pm check, with a text to your phone, instead of at tomorrow&apos;s opening, and Professional has paid for itself for the year.
+            </p>
             <div className="mt-10 grid gap-5 md:grid-cols-3">
               {(
                 [
                   ["starter", ["Temperature logs with corrective actions", "Opening, closing & cleaning checklists", "Maintenance schedules & photo evidence", "Printable inspection reports & CSV", "Kitchen tablet with staff PINs", "Unlimited team members"]],
-                  ["pro", ["Everything in Starter", "QR code stations on every fridge", "Missed-task & out-of-range email alerts", "Certification tracking & reminders", "Weekly summary email"]],
+                  ["pro", ["Everything in Starter", "Instant text alerts to your phone", "Cooling logs with timers", "Delivery checks with invoice photos", "One-tap inspector link", "QR code stations on every fridge", "Certification reminders & weekly summary"]],
                   ["multi", ["Up to 3 locations", "Everything in Professional", "One login for every location", "Switch locations in one tap"]],
                 ] as const
               ).map(([id, items]) => {

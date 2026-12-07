@@ -6,7 +6,7 @@ import { getDb } from "@/db";
 import { AppError, type Actor } from "@/lib/services/core";
 import * as setup from "@/lib/services/setup";
 import { deleteBusiness, getBusiness } from "@/lib/services/billing";
-import { endSession, requireManagerActor, setCurrentLocation } from "@/lib/server/session";
+import { currentLocationId, endSession, requireManagerActor, setCurrentLocation } from "@/lib/server/session";
 import type { Role } from "@/lib/services/core";
 
 export type ActionState = { ok?: boolean; error?: string; message?: string; at?: number } | undefined;
@@ -226,4 +226,51 @@ export async function deleteBusinessAction(_: ActionState, f: FormData): Promise
   }
   await endSession();
   redirect("/?deleted=1");
+}
+
+// --- Inspector links & text alerts --------------------------------------------
+
+export async function createInspectorLinkAction(days: number, label: string): Promise<{ ok: true; url: string } | { ok: false; error: string }> {
+  const actor = await requireManagerActor();
+  try {
+    const d = await getDb();
+    const { createInspectorLink } = await import("@/lib/services/inspector");
+    const { appUrl } = await import("@/lib/email");
+    const token = await createInspectorLink(d, actor, { locationId: await currentLocationId(actor), days, label });
+    revalidatePath("/app/history");
+    return { ok: true, url: `${appUrl()}/i/${token}` };
+  } catch (e) {
+    if (e instanceof AppError) return { ok: false, error: e.message };
+    console.error(e);
+    return { ok: false, error: "Something went wrong. Please try again." };
+  }
+}
+
+export async function revokeInspectorLinkAction(_: ActionState, f: FormData) {
+  return run(async (a, d) => {
+    const { revokeInspectorLink } = await import("@/lib/services/inspector");
+    await revokeInspectorLink(d, a, s(f, "id"));
+    return "Link turned off";
+  });
+}
+
+export async function setSmsAction(_: ActionState, f: FormData) {
+  return run(async (a, d) => {
+    const { setSmsPrefs } = await import("@/lib/services/alerts");
+    await setSmsPrefs(d, a, { phone: s(f, "phone"), enabled: f.get("enabled") === "on" });
+    return f.get("enabled") === "on" ? "Text alerts on" : "Text alerts off";
+  });
+}
+
+export async function testSmsAction(_: ActionState, f: FormData) {
+  void f;
+  return run(async (a, d) => {
+    const { schema } = await import("@/db");
+    const { eq } = await import("drizzle-orm");
+    const { sendSms } = await import("@/lib/sms");
+    const [u] = await d.select().from(schema.users).where(eq(schema.users.id, a.userId));
+    if (!u.phone || !u.smsAlerts) throw new AppError("Turn on text alerts and save your number first.");
+    await sendSms({ to: [u.phone], body: "LOGD: test alert — you're all set. We'll text you when a fridge is out of range or a check is missed." });
+    return "Test text sent";
+  });
 }

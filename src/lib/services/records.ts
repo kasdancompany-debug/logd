@@ -86,7 +86,7 @@ export async function undoCompletion(d: DB, actor: Actor, completionId: string, 
   await audit(d, actor, "void", "completion", c.id, { reason, period: c.periodKey });
 }
 
-async function savePhoto(d: DB, actor: Actor, dataUrl: string) {
+export async function savePhoto(d: DB, actor: Actor, dataUrl: string) {
   const m = /^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/=]+)$/.exec(dataUrl);
   if (!m) throw new AppError("Unsupported photo format.");
   if ((m[2].length * 3) / 4 > MAX_PHOTO_BYTES) throw new AppError("Photo is too large.");

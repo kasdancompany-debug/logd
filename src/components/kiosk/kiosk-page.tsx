@@ -6,7 +6,7 @@ import { accessFor, featuresFor, getBusiness } from "@/lib/services/billing";
 import { getBoard } from "@/lib/services/board";
 import { kioskRoster } from "@/lib/services/setup";
 import { getScopedActor, resolveScope } from "@/lib/server/session";
-import { toBoardView } from "@/lib/server/view";
+import { boardExtras, toBoardView } from "@/lib/server/view";
 import { AutoRefresh, SignOutButton } from "./kiosk-bar";
 import { StaffGate } from "./staff-gate";
 
@@ -40,7 +40,7 @@ export async function KioskPage({ token }: { token: string }) {
             <p className="mt-1 text-sm text-muted">Please ask the owner to check the subscription. All records are safe.</p>
           </div>
         ) : actor ? (
-          <Board view={toBoardView(await getBoard(d, actor, scope.locationId, { stationId: scope.stationId ?? undefined }), actor, token, scope.stationName)} />
+          <KioskBoard actor={actor} token={token} scope={scope} />
         ) : (
           <>
             {scope.stationName && <p className="mb-2 text-center text-sm font-medium text-forest-500">{scope.stationName}</p>}
@@ -50,4 +50,11 @@ export async function KioskPage({ token }: { token: string }) {
       </main>
     </div>
   );
+}
+
+async function KioskBoard({ actor, token, scope }: { actor: NonNullable<Awaited<ReturnType<typeof getScopedActor>>>; token: string; scope: NonNullable<Awaited<ReturnType<typeof resolveScope>>> }) {
+  const d = await getDb();
+  const board = await getBoard(d, actor, scope.locationId, { stationId: scope.stationId ?? undefined });
+  const extras = await boardExtras(scope.businessId, scope.locationId, board.location.timezone, !!scope.stationId);
+  return <Board view={toBoardView(board, actor, token, scope.stationName)} extras={extras} />;
 }

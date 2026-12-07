@@ -80,7 +80,11 @@ export type Features = {
   plan: string;
   qrStations: boolean;
   alerts: boolean;
+  sms: boolean;
   certifications: boolean;
+  cooling: boolean;
+  deliveries: boolean;
+  inspectorLinks: boolean;
   /** null = unlimited (billed per location). */
   maxLocations: number | null;
 };
@@ -89,18 +93,31 @@ export type Features = {
 export function featuresFor(b: Business): Features {
   const paid = b.subscriptionStatus === "active" || b.subscriptionStatus === "past_due";
   const plan = paid ? b.plan : "trial";
-  if (plan === "starter") return { plan, qrStations: false, alerts: false, certifications: false, maxLocations: null };
-  if (plan === "multi") return { plan, qrStations: true, alerts: true, certifications: true, maxLocations: 3 };
-  return { plan, qrStations: true, alerts: true, certifications: true, maxLocations: null };
+  const pro = plan !== "starter";
+  return {
+    plan,
+    qrStations: pro,
+    alerts: pro,
+    sms: pro,
+    certifications: pro,
+    cooling: pro,
+    deliveries: pro,
+    inspectorLinks: pro,
+    maxLocations: plan === "multi" ? 3 : null,
+  };
 }
 
 export const FEATURE_LABEL = {
   qrStations: "QR stations",
   alerts: "Email alerts",
-  certifications: "Certification tracking",
+  sms: "Text alerts",
+  certifications: "Certification reminders",
+  cooling: "Cooling logs",
+  deliveries: "Delivery checks",
+  inspectorLinks: "Inspector links",
 } as const;
 
 export async function requireFeature(d: DB, businessId: string, feature: keyof typeof FEATURE_LABEL) {
   const f = featuresFor(await getBusiness(d, businessId));
-  if (!f[feature]) throw new AppError(`${FEATURE_LABEL[feature]} are part of the Professional plan. Upgrade in Billing to turn them on.`, "forbidden");
+  if (!f[feature]) throw new AppError(`${FEATURE_LABEL[feature]} come with the Professional plan. Upgrade in Billing to switch it on.`, "forbidden");
 }

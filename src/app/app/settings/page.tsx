@@ -5,13 +5,22 @@ import { getBusiness } from "@/lib/services/billing";
 import { recentAudit } from "@/lib/services/history";
 import { requireManagerActor } from "@/lib/server/session";
 import { PasswordForm } from "./password-form";
+import { SmsForm } from "./sms-form";
+import { Upsell } from "@/components/upsell";
+import { featuresFor } from "@/lib/services/billing";
+import { schema } from "@/db";
+import { eq } from "drizzle-orm";
 
 export const metadata = { title: "Settings & data" };
 
 export default async function SettingsPage() {
   const actor = await requireManagerActor();
   const d = await getDb();
-  const [business, audit] = await Promise.all([getBusiness(d, actor.businessId), recentAudit(d, actor, 50)]);
+  const [business, audit, [me]] = await Promise.all([
+    getBusiness(d, actor.businessId),
+    recentAudit(d, actor, 50),
+    d.select().from(schema.users).where(eq(schema.users.id, actor.userId)),
+  ]);
 
   return (
     <div className="space-y-6">
@@ -20,6 +29,12 @@ export default async function SettingsPage() {
         <h1 className="text-2xl font-semibold text-forest">Your data</h1>
         <p className="mt-1 text-sm text-muted">It&apos;s yours. Take it with you any time.</p>
       </header>
+
+      <section id="texts" className="card p-5">
+        <h2 className="font-semibold text-forest">Text alerts</h2>
+        <p className="mt-1 text-sm text-muted">Find out the moment something goes wrong — even when you&apos;re not on site.</p>
+        {featuresFor(business).sms ? <SmsForm phone={me.phone} enabled={me.smsAlerts} /> : <div className="mt-4 overflow-hidden rounded-xl"><Upsell>Text alerts are part of the Professional plan.</Upsell></div>}
+      </section>
 
       <section className="card p-5">
         <h2 className="font-semibold text-forest">Your password</h2>

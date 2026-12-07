@@ -1,8 +1,15 @@
 # LOGD — *Every shift, logged.*
 
-The digital operating binder for independent cafés, bakeries and restaurants: temperature logs,
-opening/closing checklists, cleaning schedules, certifications and equipment maintenance — with
-QR stations, PIN sign-in for staff, missed-task alerts and inspection-ready reports.
+The digital operating binder for independent cafés, bakeries and restaurants.
+
+**Starter ($29/location):** temperature logs with corrective actions, opening/closing/cleaning checklists,
+maintenance schedules, photo evidence, kitchen tablet with staff PINs, printable inspection reports, CSV,
+monthly "what LOGD did for you" report.
+
+**Professional ($59/location):** everything above plus instant **text alerts** (warm fridge, missed checks,
+slow cooling), **cooling logs with two-stage timers**, **delivery checks** (probe, invoice photo,
+accept/reject), a one-tap read-only **inspector link** (90 days), QR stations, email alerts, weekly summary
+and certification reminders. Trials get everything.
 
 > Rename the product in one place: `src/lib/brand.ts`.
 
@@ -22,7 +29,7 @@ Optional demo data (stop the dev server first): `npm run seed` → sign in as
 `owner@kasdan.test` / `kasdan-demo-2026` (staff PINs: Maria `1234`, Sam `2468`).
 
 ```bash
-npm test          # 35 tests: schedules, tenant isolation, idempotency, cron, plans, password reset
+npm test          # 48 tests: schedules, tenant isolation, idempotency, cron, plans, cooling, deliveries, texts, inspector links
 npm run lint
 npm run build
 ```
@@ -93,6 +100,11 @@ It creates the three plans (monthly + yearly, CAD) and the webhook, and prints e
 paste into Vercel. Enable the Customer Portal. Test with card `4242 4242 4242 4242`. Re-run with the live
 key when ready. Register for GST/HST and set `STRIPE_AUTOMATIC_TAX=1` before charging Canadians.
 
+**4b. Text alerts — Twilio.** Create an account, buy a Canadian number (~US$1–2/mo, texts ~1¢ each), and set
+`TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_FROM`. Owners turn texts on in Settings → Text alerts
+(with a "send me a test text" button). Without these variables texts are printed to the logs.
+Optional: `BOOKING_URL` (Calendly/Cal.com) adds "Book a free setup call" to new customers' onboarding.
+
 **5. Domain.** Add it in Vercel → *Domains*, update `APP_URL` (Vercel and GitHub), re-run `stripe:setup`.
 
 **6. Monitoring.** Point UptimeRobot (free) at `/api/health`. `/admin` shows cron health and inactive customers.
@@ -110,6 +122,7 @@ JSON export any time (Settings).
 | Vercel | free (pilot) | US$20 (Pro) |
 | Neon Postgres | free tier | ~US$19–25 |
 | Resend | free (3k emails/mo) | ~US$20 |
+| Twilio texts | ~US$2 | ~US$10–30 (number + ~1¢ per text) |
 | Domain | ~C$2 | ~C$2 |
 | Stripe fees | — | ~2.9% + C$0.30 per charge ≈ C$350/mo on C$10k MRR |
 | **Total** | **≈ C$0–5/mo** | **≈ C$95/mo + ~3.5% of revenue** |

@@ -125,3 +125,87 @@ export function toBoardView(board: Board, actor: Actor, scope: string | null, st
     periodic: board.periodic.map(list),
   };
 }
+
+// ---------------------------------------------------------------------------
+// Cooling + deliveries (Professional)
+// ---------------------------------------------------------------------------
+
+export type CoolingView = {
+  id: string;
+  food: string;
+  startedLabel: string;
+  by: string;
+  status: "on-track" | "check-due" | "failed" | "passed" | "discarded";
+  stageLabel: string;
+  minutesLeft: number;
+  latest: number | null;
+  checks: number;
+  failReason: string | null;
+  open: boolean;
+};
+
+export type DeliveryView = { id: string; supplier: string; category: string; value: string; accepted: boolean; inRange: boolean; time: string; by: string };
+
+export type BoardExtras = {
+  features: { cooling: boolean; deliveries: boolean };
+  cooling: CoolingView[];
+  deliveries: DeliveryView[];
+  suppliers: string[];
+};
+
+export async function boardExtras(businessId: string, locationId: string, timeZone: string, isStation: boolean, at = new Date()): Promise<BoardExtras> {
+  const { getDb } = await import("@/db");
+  const { featuresFor, getBusiness } = await import("@/lib/services/billing");
+  const { boardCooling, recentSuppliers, todaysDeliveries } = await import("@/lib/services/cooling");
+  const d = await getDb();
+  const f = featuresFor(await getBusiness(d, businessId));
+  // QR station pages stay focused on their own equipment.
+  const features = { cooling: f.cooling && !isStation, deliveries: f.deliveries && !isStation };
+  const today = at.toLocaleDateString("en-CA", { timeZone });
+  const [cooling, deliveries, suppliers] = await Promise.all([
+    features.cooling ? boardCooling(d, locationId, at) : [],
+    features.deliveries ? todaysDeliveries(d, locationId, new Date(at.getTime() - 26 * 3600_000)) : [],
+    features.deliveries ? recentSuppliers(d, locationId, at) : [],
+  ]);
+  const time = (t: Date) => formatTimeIn(timeZone, t);
+  return {
+    features,
+    suppliers,
+    cooling: cooling.map(({ batch, checks, state }) => {
+      const status = batch.status === "discarded" ? "discarded" : batch.status === "passed" ? "passed" : state.status;
+      const target = state.stage === 1 ? batch.stage1TargetC : batch.stage2TargetC;
+      return {
+        id: batch.id,
+        food: batch.food,
+        startedLabel: time(batch.startedAt),
+        by: batch.startedByName,
+        status,
+        stageLabel:
+          status === "passed"
+            ? `Cooled to ${batch.stage2TargetC}°C — safe to store`
+            : status === "discarded"
+              ? "Discarded"
+              : status === "failed"
+                ? (batch.note ?? state.failReason ?? "Missed the cooling deadline")
+                : `Stage ${state.stage}: to ${target}°C by ${time(state.deadline)}`,
+        minutesLeft: state.minutesLeft,
+        latest: state.latest?.valueC ?? null,
+        checks: checks.length,
+        failReason: state.failReason,
+        open: batch.status === "active" || batch.status === "failed",
+      };
+    }),
+    deliveries: deliveries
+      .filter((r) => r.at.toLocaleDateString("en-CA", { timeZone }) === today)
+      .map((r) => ({
+        id: r.id,
+        supplier: r.supplier,
+        category: r.category,
+        value: r.valueC === null ? "—" : `${r.valueC.toFixed(1)}°C`,
+        accepted: r.accepted,
+        inRange: r.inRange,
+        time: time(r.at),
+        by: r.byName,
+      })),
+  };
+}

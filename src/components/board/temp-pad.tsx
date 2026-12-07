@@ -24,6 +24,8 @@ export function TempPad({
   note,
   submitLabel,
   onSubmit,
+  allowOutOfRange = false,
+  children,
 }: {
   unit: UnitLike;
   initial?: number;
@@ -31,6 +33,10 @@ export function TempPad({
   note?: string;
   submitLabel: string;
   onSubmit: (valueC: number, action?: string, reason?: string) => Promise<Result>;
+  /** Skip the corrective-action step (cooling and delivery readings decide differently). */
+  allowOutOfRange?: boolean;
+  /** Extra fields shown above the keypad. */
+  children?: React.ReactNode;
 }) {
   const [digits, setDigits] = useState(initial !== undefined ? String(Math.abs(initial)) : "");
   const [negative, setNegative] = useState(initial !== undefined ? initial < 0 : unit.kind === "freezer");
@@ -42,7 +48,8 @@ export function TempPad({
   const [step, setStep] = useState<"enter" | "action">("enter");
 
   const value = digits === "" || digits === "." ? null : (negative ? -1 : 1) * Number(digits);
-  const out = value !== null && ((unit.minC !== null && value < unit.minC) || (unit.maxC !== null && value > unit.maxC));
+  const outRaw = value !== null && ((unit.minC !== null && value < unit.minC) || (unit.maxC !== null && value > unit.maxC));
+  const out = outRaw && !allowOutOfRange;
 
   const press = (k: string) => {
     setError(null);
@@ -65,14 +72,14 @@ export function TempPad({
   };
 
   const display = (
-    <div className={`card mb-4 px-5 py-4 ${out ? "ring-2 ring-alert" : value !== null ? "ring-2 ring-lime-600" : ""}`}>
-      <div className={`text-5xl font-semibold tabular-nums ${out ? "text-alert" : "text-forest"}`}>
+    <div className={`card mb-4 px-5 py-4 ${outRaw ? "ring-2 ring-alert" : value !== null ? "ring-2 ring-lime-600" : ""}`}>
+      <div className={`text-5xl font-semibold tabular-nums ${outRaw ? "text-alert" : "text-forest"}`}>
         {negative ? "−" : ""}
         {digits || "0"}
         <span className="text-2xl text-muted">°C</span>
       </div>
-      <div className={`mt-1 truncate text-xs ${out ? "font-semibold text-alert" : "text-muted"}`}>
-        {out ? `Outside safe range (${unit.rangeLabel})` : `Safe: ${unit.rangeLabel}`}
+      <div className={`mt-1 truncate text-xs ${outRaw ? "font-semibold text-alert" : "text-muted"}`}>
+        {outRaw ? `Outside safe range (${unit.rangeLabel})` : unit.minC === null && unit.maxC === null ? unit.rangeLabel : `Safe: ${unit.rangeLabel}`}
       </div>
     </div>
   );
@@ -112,6 +119,7 @@ export function TempPad({
   return (
     <div>
       {note && <p className="mb-3 rounded-xl bg-cream-200 px-3 py-2 text-xs text-muted">{note}</p>}
+      {children}
       {display}
 
       <div className="grid grid-cols-4 gap-2">

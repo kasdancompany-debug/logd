@@ -2,14 +2,16 @@
 
 import { useCallback, useRef, useState, useTransition } from "react";
 import { fixTemp, logTemp, tickItem, untickItem } from "@/app/actions/records";
-import type { BoardView, ListView, ReadingView } from "@/lib/server/view";
+import type { BoardExtras, BoardView, ListView, ReadingView } from "@/lib/server/view";
+import { CoolingSection } from "./cooling";
+import { DeliverySection } from "./deliveries";
 import { Check, ProgressRing, Sheet, Toast } from "@/components/ui";
 import { TempPad } from "./temp-pad";
 import { resizeImage } from "./photo";
 
 type Unit = BoardView["units"][number];
 
-export function Board({ view }: { view: BoardView }) {
+export function Board({ view, extras }: { view: BoardView; extras?: BoardExtras }) {
   const [toast, setToast] = useState<{ msg: string; tone: "ok" | "error" } | null>(null);
   const [tempUnit, setTempUnit] = useState<Unit | null>(null);
   const [fixing, setFixing] = useState<{ unit: Unit; reading: ReadingView } | null>(null);
@@ -62,6 +64,9 @@ export function Board({ view }: { view: BoardView }) {
           </div>
         </section>
       )}
+
+      {extras?.features.cooling && <CoolingSection batches={extras.cooling} scope={view.scope} say={say} />}
+      {extras?.features.deliveries && <DeliverySection deliveries={extras.deliveries} suppliers={extras.suppliers} scope={view.scope} say={say} />}
 
       {/* Daily lists */}
       {view.lists.length > 0 && (

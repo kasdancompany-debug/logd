@@ -59,6 +59,9 @@ export const users = pgTable(
     pinHash: text("pin_hash"),
     role: text("role").notNull(), // owner | manager | staff
     active: boolean("active").notNull().default(true),
+    /** E.164 mobile number for text alerts (owners/managers opt in themselves). */
+    phone: text("phone"),
+    smsAlerts: boolean("sms_alerts").notNull().default(false),
     createdAt: createdAt(),
   },
   (t) => [uniqueIndex("users_email_uq").on(sql`lower(${t.email})`)],
@@ -294,4 +297,84 @@ export const jobRuns = pgTable("job_runs", {
 export const stripeEvents = pgTable("stripe_events", {
   id: text("id").primaryKey(),
   receivedAt: timestamp("received_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+// ---------------------------------------------------------------------------
+// Cooling logs, deliveries, inspector links
+// ---------------------------------------------------------------------------
+
+/** A batch of cooked food being cooled. Two-stage rule targets are snapshotted at start. */
+export const coolingBatches = pgTable(
+  "cooling_batches",
+  {
+    id: id(),
+    businessId: businessId(),
+    locationId: uuid("location_id")
+      .notNull()
+      .references(() => locations.id, { onDelete: "cascade" }),
+    food: text("food").notNull(),
+    startedAt: timestamp("started_at", { withTimezone: true }).notNull(),
+    startTempC: real("start_temp_c").notNull(),
+    stage1TargetC: real("stage1_target_c").notNull(),
+    stage1Minutes: integer("stage1_minutes").notNull(),
+    stage2TargetC: real("stage2_target_c").notNull(),
+    stage2Minutes: integer("stage2_minutes").notNull(),
+    startedBy: uuid("started_by").references(() => users.id, { onDelete: "set null" }),
+    startedByName: text("started_by_name").notNull(),
+    /** active | passed | failed | discarded */
+    status: text("status").notNull().default("active"),
+    closedAt: timestamp("closed_at", { withTimezone: true }),
+    closedByName: text("closed_by_name"),
+    note: text("note"),
+  },
+  (t) => [index("cooling_loc_status_idx").on(t.locationId, t.status)],
+);
+
+export const coolingChecks = pgTable("cooling_checks", {
+  id: id(),
+  businessId: businessId(),
+  batchId: uuid("batch_id")
+    .notNull()
+    .references(() => coolingBatches.id, { onDelete: "cascade" }),
+  valueC: real("value_c").notNull(),
+  at: timestamp("at", { withTimezone: true }).notNull(),
+  byId: uuid("by_id").references(() => users.id, { onDelete: "set null" }),
+  byName: text("by_name").notNull(),
+});
+
+export const deliveries = pgTable(
+  "deliveries",
+  {
+    id: id(),
+    businessId: businessId(),
+    locationId: uuid("location_id")
+      .notNull()
+      .references(() => locations.id, { onDelete: "cascade" }),
+    supplier: text("supplier").notNull(),
+    /** chilled | frozen | hot | dry */
+    category: text("category").notNull(),
+    valueC: real("value_c"),
+    inRange: boolean("in_range").notNull(),
+    accepted: boolean("accepted").notNull(),
+    note: text("note"),
+    photoId: uuid("photo_id"),
+    at: timestamp("at", { withTimezone: true }).notNull(),
+    byId: uuid("by_id").references(() => users.id, { onDelete: "set null" }),
+    byName: text("by_name").notNull(),
+  },
+  (t) => [index("deliveries_loc_at_idx").on(t.locationId, t.at)],
+);
+
+/** Read-only, expiring links for a health inspector. Only the token hash is stored. */
+export const inspectorLinks = pgTable("inspector_links", {
+  id: text("id").primaryKey(),
+  businessId: businessId(),
+  locationId: uuid("location_id")
+    .notNull()
+    .references(() => locations.id, { onDelete: "cascade" }),
+  label: text("label"),
+  createdByName: text("created_by_name").notNull(),
+  expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+  revokedAt: timestamp("revoked_at", { withTimezone: true }),
+  createdAt: createdAt(),
 });

@@ -4,6 +4,12 @@ import { getRecords } from "@/lib/services/history";
 import { ownedLocation } from "@/lib/services/core";
 import { currentLocationId, requireManagerActor } from "@/lib/server/session";
 import { addDays, formatDate, localNow } from "@/lib/time";
+import { ActionForm } from "@/components/action-form";
+import { InspectorShare } from "@/components/inspector-share";
+import { Upsell } from "@/components/upsell";
+import { revokeInspectorLinkAction } from "@/app/actions/manage";
+import { featuresFor, getBusiness } from "@/lib/services/billing";
+import { listInspectorLinks } from "@/lib/services/inspector";
 
 export const metadata = { title: "Records" };
 
@@ -17,12 +23,13 @@ export default async function HistoryPage({ searchParams }: { searchParams: Prom
   const valid = (s?: string) => (s && /^\d{4}-\d{2}-\d{2}$/.test(s) ? s : undefined);
   const to = valid(sp.to) ?? today;
   const from = valid(sp.from) ?? addDays(to, -6);
-  const { rows } = await getRecords(d, actor, locationId, from, to);
+  const [{ rows }, business, links] = await Promise.all([getRecords(d, actor, locationId, from, to), getBusiness(d, actor.businessId), listInspectorLinks(d, actor, locationId)]);
+  const canShare = featuresFor(business).inspectorLinks;
   const qs = `from=${from}&to=${to}`;
 
   const days = [...new Set(rows.map((r) => r.day))].sort().reverse();
   const tz = location.timezone;
-  const out = rows.filter((r) => r.flag === "out-of-range").length;
+  const out = rows.filter((r) => ["out-of-range", "failed", "rejected"].includes(r.flag)).length;
 
   return (
     <div className="space-y-6">
@@ -41,6 +48,27 @@ export default async function HistoryPage({ searchParams }: { searchParams: Prom
           </a>
         </div>
       </header>
+
+      <section id="inspector" className="card p-5">
+        <h2 className="font-semibold text-forest">Inspector at the door?</h2>
+        <p className="mt-1 text-sm text-muted">Give them a read-only link to the last 90 days — temperatures, checklists, cooling and deliveries. No logins, no binders.</p>
+        <div className="mt-4">{canShare ? <InspectorShare /> : <Upsell>Inspector links are part of the Professional plan. You can always print the report.</Upsell>}</div>
+        {links.length > 0 && (
+          <ul className="mt-4 divide-y divide-cream-200 border-t border-cream-200 text-sm">
+            {links.map((l) => (
+              <li key={l.id} className="flex items-center gap-3 py-2">
+                <span className="flex-1 text-muted">
+                  {l.label ?? "Inspector link"} · by {l.createdByName} · expires {l.expiresAt.toLocaleString("en-CA", { timeZone: tz, dateStyle: "medium", timeStyle: "short" })}
+                </span>
+                <ActionForm action={revokeInspectorLinkAction} showSuccess={false}>
+                  <input type="hidden" name="id" value={l.id} />
+                  <button className="text-sm font-medium text-alert">Turn off</button>
+                </ActionForm>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
 
       <form className="card flex flex-wrap items-end gap-3 p-4">
         <div>
@@ -83,7 +111,7 @@ export default async function HistoryPage({ searchParams }: { searchParams: Prom
                     {r.note && <p className="mt-0.5 text-xs text-muted">{r.note}</p>}
                   </div>
                   <div className="shrink-0 text-right">
-                    <p className={`text-sm font-semibold tabular-nums ${r.flag === "out-of-range" ? "text-alert" : "text-forest"}`}>{r.value}</p>
+                    <p className={`text-sm font-semibold tabular-nums ${["out-of-range", "failed", "rejected"].includes(r.flag) ? "text-alert" : "text-forest"}`}>{r.value}</p>
                     <p className="text-xs text-muted">{r.by}</p>
                   </div>
                 </div>

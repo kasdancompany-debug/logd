@@ -5,6 +5,10 @@ import { fmtC, describeRange, LATE_GRACE_MIN, minutesLate } from "@/lib/schedule
 import { addDays, formatHHMM, localNow, parseHHMM, weekStart } from "@/lib/time";
 import { BRAND } from "@/lib/brand";
 import { accessFor, featuresFor } from "./billing";
+import { failOverdueCooling } from "./cooling";
+import { smsRecipients } from "./alerts";
+import { insightsFor, type Insights } from "./insights";
+import type { SmsSender } from "@/lib/sms";
 import { getBoard } from "./board";
 import type { Actor } from "./core";
 
@@ -62,9 +66,11 @@ async function managerEmails(d: DB, businessId: string) {
 export type TickResult = { ok: boolean; emails: number; errors: string[]; locations: number };
 
 /** Run every ~15 minutes. Safe to run more often, late, twice, or concurrently. */
-export async function runTick(d: DB, send: Sender, at: Date = new Date()): Promise<TickResult> {
+export async function runTick(d: DB, send: Sender, at: Date = new Date(), sendText: SmsSender = async () => {}): Promise<TickResult> {
   const [run] = await d.insert(schema.jobRuns).values({ job: "tick", startedAt: at }).returning();
   const result: TickResult = { ok: true, emails: 0, errors: [], locations: 0 };
+  // Close any cooling batch whose deadline passed without reaching target; alert below.
+  const failedCooling = await failOverdueCooling(d, at);
 
   const businesses = await d.select().from(schema.businesses);
   for (const b of businesses) {
@@ -105,15 +111,59 @@ export async function runTick(d: DB, send: Sender, at: Date = new Date()): Promi
           }
         }
 
-        result.emails += await sendClaimed(d, send, b.id, [...lines.keys()], (claimed) => ({
-          to,
-          subject: `${loc.name}: ${claimed.size} ${claimed.size === 1 ? "item needs" : "items need"} attention`,
-          html: emailLayout(
-            `Heads up at ${loc.name}`,
-            [...lines.entries()].filter(([k]) => claimed.has(k)).map(([, v]) => v),
-            { label: "Open today's board", href: `${appUrl()}/app` },
-          ),
-        }));
+        for (const c of failedCooling.filter((x) => x.locationId === loc.id)) {
+          lines.set(`cooling-fail:${c.id}`, `Cooling failed: ${c.food} (started by ${c.startedByName}) — ${c.note}. Reheat to 74°C or discard.`);
+        }
+
+        const claimed = new Set(await claim(d, b.id, [...lines.keys()]));
+        if (!claimed.size) continue;
+        const fresh = [...lines.entries()].filter(([k]) => claimed.has(k));
+        if (to.length) {
+          try {
+            await send({
+              to,
+              subject: `${loc.name}: ${claimed.size} ${claimed.size === 1 ? "item needs" : "items need"} attention`,
+              html: emailLayout(`Heads up at ${loc.name}`, fresh.map(([, v]) => v), { label: "Open today's board", href: `${appUrl()}/app` }),
+            });
+            result.emails++;
+          } catch (e) {
+            await release(d, [...claimed]);
+            throw e;
+          }
+        }
+        // Text the owner too — except out-of-range readings, which were already texted the moment they were logged.
+        // Most urgent first: a text only has room for a few lines.
+        const urgency = (k: string) => (k.startsWith("cooling-fail:") ? 0 : k.startsWith("temp-late:") ? 1 : 2);
+        const textLines = fresh
+          .filter(([k]) => !k.startsWith("oor:"))
+          .sort(([a], [b]) => urgency(a) - urgency(b))
+          .map(([, v]) => v);
+        if (features.sms && textLines.length) {
+          const phones = await smsRecipients(d, b.id);
+          if (phones.length) {
+            await sendText({ to: phones, body: `${BRAND.name} · ${loc.name}: ${textLines.slice(0, 3).join(" | ")}${textLines.length > 3 ? ` (+${textLines.length - 3} more)` : ""}` }).catch((e) =>
+              result.errors.push(`sms ${b.id}: ${(e as Error).message}`),
+            );
+          }
+        }
+      }
+
+      // Monthly "what LOGD did for you" — 1st of the month from 9am. Every plan gets it: it's why people stay.
+      if (now0(locations, at).day === "01" && now0(locations, at).minutes >= 9 * 60) {
+        const { tz: mtz, date } = now0(locations, at);
+        const lastMonthEnd = addDays(date, -1);
+        const lastMonthStart = `${lastMonthEnd.slice(0, 7)}-01`;
+        const key = `monthly:${b.id}:${lastMonthStart.slice(0, 7)}`;
+        const claimedMonthly = await claim(d, b.id, [key]);
+        if (claimedMonthly.length && to.length) {
+          try {
+            await send(monthlyEmail(b.name, await insightsFor(d, b.id, lastMonthStart, lastMonthEnd, mtz), to));
+            result.emails++;
+          } catch (e) {
+            await release(d, claimedMonthly);
+            throw e;
+          }
+        }
       }
 
       // Weekly summary: Monday from 8am, local to the first location.
@@ -210,5 +260,32 @@ async function weeklySummary(d: DB, b: typeof schema.businesses.$inferSelect, mo
       ],
       { label: "See full history", href: `${appUrl()}/app/history` },
     ),
+  };
+}
+
+/** Local "now" at the business's first location (used for business-level schedules). */
+function now0(locations: { timezone: string }[], at: Date) {
+  const tz = locations[0]?.timezone ?? "America/Toronto";
+  const n = localNow(tz, at);
+  return { tz, date: n.date, day: n.date.slice(8, 10), minutes: n.minutes };
+}
+
+export function monthlyEmail(businessName: string, i: Insights, to: string[]) {
+  const month = new Date(`${i.from}T12:00:00Z`).toLocaleDateString("en-CA", { month: "long", year: "numeric", timeZone: "UTC" });
+  const lines = [
+    `${i.tasksDone.toLocaleString()} checklist tasks completed and ${i.readings.toLocaleString()} temperatures logged.`,
+    i.problemsCaught
+      ? `${i.problemsCaught} problem${i.problemsCaught === 1 ? "" : "s"} caught and handled on the spot — each one with a corrective action on file.`
+      : "No problems caught — every reading was in range.",
+    i.coolingBatches ? `${i.coolingBatches} cooling batches tracked from stove to fridge${i.coolingFailed ? ` (${i.coolingFailed} flagged)` : ""}.` : "",
+    i.deliveries ? `${i.deliveries} deliveries checked${i.deliveriesRejected ? `, ${i.deliveriesRejected} rejected before they reached your shelves` : ""}.` : "",
+    i.activeStaff ? `${i.activeStaff} people on your team logged records. Top of the board: ${i.topLoggers.map((t) => `${t.name} (${t.count})`).join(", ")}.` : "",
+    i.hoursSaved ? `About ${i.hoursSaved} hours of paperwork you didn't have to do.` : "",
+    "Your records are inspection-ready any time — one tap to print or share.",
+  ].filter(Boolean);
+  return {
+    to,
+    subject: `${businessName}: your ${month} in review`,
+    html: emailLayout(`What ${BRAND.name} did for you in ${month}`, lines, { label: "See your records", href: `${appUrl()}/app/history` }),
   };
 }
